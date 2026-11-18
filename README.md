@@ -4,9 +4,10 @@ Private USA CS5E research. ROMs/extracted assets/builds/saves stay private.
 
 **Play:** `Play Spider-Man.cmd` -> Continue -> play -> save in-game -> close.
 The agent handles the stable ROM, releases and progress backups.
-Current release: **v0.43.0**. **Relentless Pursuit** takes over Super Charge's
-225 XP slot in the Black upgrade list. Land a ground Y strike, evade with R,
-then tap Y to continue the string. Existing purchases carry over.
+Current release: **v0.44.0**. **Rundown** uses the Black suit's existing Webbed
+Fury purchase. Land a ground Power Dash, then tap A after each hit for up to
+two follow-ups. The last knocks down a light enemy. A Conductor shoulder check
+stops the chain on impact.
 Details: [Changes](docs/CHANGES.md). What comes next: [Roadmap](docs/ROADMAP.md#now).
 
 ## Find what you need

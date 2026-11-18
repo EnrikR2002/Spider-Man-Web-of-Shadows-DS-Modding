@@ -49,6 +49,10 @@ class ArmProbe:
                 if delta&0x800000:delta-=1<<24
                 if word&0x01000000:regs[14]=pc+4
                 regs[15]=pc+8+delta*4
+            elif word&0x0FFF0FFF==0x052D0004:  # push one register (STR pre-decrement)
+                regs[13]-=4; self.put(regs[13], regs[word>>12&15])
+            elif word&0x0FFF0FFF==0x049D0004:  # pop one register (LDR post-increment)
+                regs[word>>12&15]=self.get(regs[13]); regs[13]+=4
             elif word&0x0FFF0000 in (0x092D0000,0x08BD0000):
                 indexes=[i for i in range(16) if word>>i&1]
                 if word&0x0FFF0000==0x092D0000:

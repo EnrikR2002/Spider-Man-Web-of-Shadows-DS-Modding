@@ -371,6 +371,12 @@
       "previous_rom_sha256": "41bb7db548c40dee7c0c290ff88c14dbbcc86be1c139facd0fc15e8784039cd0",
       "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
       "version": "0.43.0"
+    },
+    {
+      "date": "2026-11-18",
+      "previous_rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+      "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "version": "0.44.0"
     }
   ],
   "schema_version": 1

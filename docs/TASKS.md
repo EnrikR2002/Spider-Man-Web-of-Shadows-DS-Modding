@@ -1,23 +1,22 @@
 # Current work and handoff
 
-Updated 2026-11-17 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
+Updated 2026-11-18 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
 workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
 
-Implement Rundown, the first 2099 ground-combat slice in the
+Player trial of Rundown, the first 2099 ground-combat slice in the
 [Hunter build order](ROADMAP.md#implementation-guide). The player authorized
 starting it while the v0.43.0 Relentless Pursuit trial remains open. Rundown
 uses the existing Webbed Fury purchase and extends a landed Power Dash with
 up to two grounded A follow-ups.
 
-The private v0.44.0 candidate `build/rundown-final-3b26102a/Versioned.nds`
-(`9c85be0e`) landed both follow-ups on the same light enemy. An earlier
-candidate (`aad760e5`) also cleared its state through native R evade during
-the linked sprint. On `9c85be0e`, the Conductor took both follow-ups with no
-heavy stop marker. `build/rundown-final-25ae41f9/Versioned.nds` (`badc31ce`)
-adds a bounded DTCM guard for native nested contact records. See
-`reference/rundown.json` for evidence and limits.
+The clean v0.44.0 composition reproduces `ef2e0a0d`. The second light link
+knocked down the target. A Conductor shoulder check ended the chain after
+one link and held the player still through impact recovery. R entered native
+evade, Red retained its native actions and Relentless Pursuit still resumed
+its grounded string. Fresh Continue retained room 38, 3,842 XP and all three
+measured ability words. See `reference/rundown.json` for traces and footage.
 
 Relentless Pursuit v0.43.0 matched its clean rebuild. All 843 strict tests and
 20 recorded gameplay cases passed, including early/late buffering, Enhanced
@@ -67,23 +66,22 @@ unchecked caller registers; and its pin check is skipped when no pin exists.
 
 ## Published build
 
-Stable `build/Spider-Man-WoS-modded.nds` is **v0.43.0**, SHA256
-`032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac`.
-`tools/playtest.py build` installed the exact reviewed ROM from the clean
-source. Boot and Options show v0.43.0. The v0.42.0 ROM, metadata and recipe
-are preserved under `build/releases` and `build/version-0.42.0-final`.
-The v0.43.0 ROM and recipe are retained under `build/version-0.43.0-final`.
-The actual 634-byte DSV matched its validated checkpoint byte for byte.
+Stable `build/Spider-Man-WoS-modded.nds` is **v0.44.0**, SHA256
+`ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458`.
+`tools/playtest.py build` installed the reviewed ROM. Boot and Options both
+identify v0.44.0. The v0.43.0 rollback is under `build/releases` and its
+recipe is under `build/version-0.43.0-final`. The v0.44.0 ROM, metadata and
+recipe are under `build/version-0.44.0-final`. The actual 634-byte DSV matched
+its validated checkpoint byte for byte.
 Read the actual battery afresh before the next lab or release.
 
 ## Blockers and next exact action
 
-Rundown next action: repeat the Conductor dash fixture from
-`reference/rundown.json` on `build/rundown-final-25ae41f9/Versioned.nds`.
-Observe the receiver kind, one linked stagger and native velocity
-stopping. Then check light reactions, whiff/prop, ownership, interruption,
-traversal and Pursuit, review motion and mixed audio, and compare a clean
-composition against the final candidate before publication.
+Launch `Play Spider-Man.cmd`, Continue in Black, land a ground Power Dash and
+tap A after each hit. Try the two-link knockdown against a light enemy and
+the single shoulder check against the Conductor. Check whether Miguel's
+follow-up reads cleanly at close range. The full light-chain clip is
+`work/rundown-candidate/rundown-stop-scoped-full-capture/rundown-light-full.mp4`.
 
 Hurt and death fixtures clear Pursuit. In the native room return, the token
 clears on the new player's controller updates before any ground attack.

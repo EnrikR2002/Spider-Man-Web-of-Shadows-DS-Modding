@@ -17,7 +17,7 @@ says go; record every verdict in the [feedback log](#player-feedback-log).
 
 | # | Item | Status | Next step |
 |---|---|---|---|
-| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Rundown candidate lands both light follow-ups. [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) awaits the v0.43.0 player verdict | Qualify Rundown's heavy stop and presentation |
+| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Rundown shipped in v0.44.0. [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) also awaits the player's verdict | Try Rundown against a mob and the Conductor |
 | 2 | Taller 2099, scarlet webs, Hunter's Return and Talon Lift; retained Vortex/Conductor/Vitality | Shipped, agent-tested | Player plays and gives a verdict |
 | 3 | [Midnight Line](#midnight-line) full-route verdict | Shipped, agent-tested | Player replays the full route |
 | 4 | [Crane Row](#crane-row) full vertical route | Shipped, agent-tested | Player replays the full route |
@@ -199,7 +199,7 @@ native slots 75/125/150/150/200/225/125 XP; Web Yank 100, Reel In 150, Sky Rake
 2,450 XP; only implemented rows enter the shop (1,925 XP now). Existing
 purchases stay owned.
 
-**1. Rundown (Webbed Fury).** After a Power Dash hit, press A again within the
+**1. Rundown (Webbed Fury, shipped v0.44.0).** After a Power Dash hit, press A again within the
 native Webbed Fury window to dash again at the still-tumbling target or the
 nearest enemy ahead (about 40 units); up to two extra links. Links hit as
 knockbacks, the last as a knockdown (kind 0x1F). Heavy: the link becomes a

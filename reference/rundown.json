@@ -1,22 +1,77 @@
 {
   "schema_version": 1,
   "feature": "Rundown",
-  "status": "candidate qualification in progress",
+  "status": "installed locally for the player trial",
   "version": "0.44.0",
   "parent_version": "0.43.0",
   "parent_rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+  "publication": {
+    "date": "2026-11-18",
+    "canonical": "build/version-0.44.0-final/Versioned.nds",
+    "stable": "build/Spider-Man-WoS-modded.nds",
+    "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+    "battery_bytes": 634,
+    "battery_checkpoint_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+    "verified": "Guarded publication from clean ROM. The stable ROM equals the canonical candidate, both English boot and Options labels identify v0.44.0, the v0.43.0 rollback matches its pin and the real battery equals the validated checkpoint."
+  },
   "ownership": {"event": 329, "bit": 20},
-  "reviewed_candidate": {
+  "earlier_candidate": {
     "path": "build/rundown-final-3b26102a/Versioned.nds",
     "rom_sha256": "9c85be0e2e35027c2c1241bb577f847747db97a2cc403811d880e7a7a7240df4",
     "arm9_sha256": "e2ab5744509bf5c4e308d1b39204ef5540a2a58cad63b26a2679e23b86eb3270"
   },
   "latest_candidate": {
-    "path": "build/rundown-final-25ae41f9/Versioned.nds",
-    "rom_sha256": "badc31cef210b36698bf72883fdd098c59281f3170a315617fa9cb8d3acc9a22",
-    "arm9_sha256": "59476cc19dbea75d598ee79a21868e3ff3acf61bc675627fd0812356158fc97e",
-    "runtime_sha256": "25ae41f9fc5a2bdb725d1952f89b44b06784bd4b97697ec3823014b2675d6325",
-    "change": "Allow the bounded native ARM9 DTCM range for copied contact records. This candidate requires the Conductor control and renewed light regression."
+    "path": "build/rundown-stop-scoped/Versioned.nds",
+    "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+    "arm9_sha256": "dfa02d4a55a61b522f5526d6914e45d7e3a43ad5d3b31de4abd03fbf73591f3c",
+    "change": "Hold the contact stop in native impact recovery after an accepted stagger."
+  },
+  "clean_rebuild": {
+    "path": "build/rundown-clean-ef2e0a0d/Versioned.nds",
+    "identical_to_latest_candidate": true,
+    "glob_sha256": "d1cdd0d2a56d76f7a79fd581159a889a012775bb5b0d98e732fadbace1db0b42",
+    "runtime_bytes": 2696,
+    "allocation_bytes": 4096,
+    "existing_hook_words": 6
+  },
+  "presentation": {
+    "clip": "work/rundown-candidate/rundown-stop-scoped-full-capture/rundown-light-full.mp4",
+    "trace": "work/rundown-candidate/rundown-stop-scoped-full-capture/result.json",
+    "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+    "captured_frames": [35, 270],
+    "contact_frames": [84, 116, 148],
+    "review": "Native-scale frames show the opening dash, three distinct impact flashes and the target falling to the floor. The two sprites overlap closely during the links.",
+    "mixed_audio": "The 3.94-second native-rate clip contains the in-game stereo mix. Decoded peak was -10.3 dBFS. RMS in the 150 ms following the first and second follow-up hits rose from -39.0 to -20.6 and -36.4 to -23.0 dBFS respectively. The move reuses native sound resources.",
+    "player_verdict": "pending"
+  },
+  "continue": {
+    "evidence": "work/rundown-candidate/continue-ef2e0a0d/owned-player-profile.json",
+    "room": 38,
+    "xp": 3842,
+    "ability_words": [1048575999, 4293918703, 25165279],
+    "matched_parent": true
+  },
+  "regressions": {
+    "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+    "root": "work/rundown-candidate/",
+    "cases": {
+      "pursuit-ef2e0a0d/result.json": "Two native ground hits, evade, buffered follow-up and resumed combo node.",
+      "rundown-stop-scoped-red/result.json": "Red retained native states 37 and 38. The Black chain never armed.",
+      "traversal-native-ef2e0a0d/result.json": "Native dash impact and air slam entered states 44 and 35/36.",
+      "floor-ef2e0a0d/result.json": "Sledgehammer Slam activated the native story floor.",
+      "native-wall-ef2e0a0d/result.json": "Real inputs entered wall crawl state 9 and raised the player from y31.3 to y55.0.",
+      "native-swing-retry-ef2e0a0d/result.json": "An airborne B press entered swing states 26, 27 and 28 before release and landing.",
+      "native-barrier-second-a-ef2e0a0d/result.json": "In Pier_Map07 the native dash broke a real Bulldozer wall. Its callback set flag 90 on frame 89. Pressing A again through frames 93–98 left owner, lease and links clear.",
+      "rundown-stop-scoped-third-a/result.json": "Pressing A again after both light links held the counter at two and produced no fourth HP drop.",
+      "rundown-stop-scoped-swap-retry/result.json": "The native suit switch took effect after the lease had already cleared. The armed form-change check is covered by the separate assembled-runtime test."
+    },
+    "arm_controls": "The assembled runtime cleared the owner and lease after native hurt, death, controller replacement, room change or suit switch. With a dead preferred target it selected the nearest live enemy ahead within range. An empty selection and an extra press after link two returned to recovery.",
+    "route_limits": "The historical Midnight room routes did not establish traversal of those rooms on this build. The Substation exit timed out and the Span fixture started with its old wall flags set. The direct native Pier wall fixture provides the barrier result."
+  },
+  "tests": {
+    "broad_strict": {"tests": 843, "modules": 112, "skips": 0, "failed_modules": 0, "summary": "work/rundown-strict/summary.json"},
+    "rundown_strict": {"tests": 10, "skips": 0, "failed": 0, "command": "python tools/run_tests.py --strict tests.test_rundown"},
+    "shared_probe_rerun": {"tests": 63, "skips": 0, "failed": 0, "modules": ["test_rundown", "test_hunter_kit", "test_boarding", "test_relentless_pursuit"]}
   },
   "controls": {
     "two_light_links": {
@@ -36,12 +91,50 @@
       "evidence": "work/rundown-candidate/conductor-dash-9c85be0e/result.json",
       "hp_q12": [571692, 560940, 550188, 539436],
       "observed": "Two follow-up links hit the Conductor, but the heavy marker stayed clear and horizontal velocity did not stop."
+    },
+    "conductor_guarded_contact": {
+      "rom_sha256": "badc31cef210b36698bf72883fdd098c59281f3170a315617fa9cb8d3acc9a22",
+      "evidence": "work/rundown-candidate/conductor-dash-badc31ce-new/result.json",
+      "frame": 682,
+      "observed": "The first link set the accepted stagger marker and recovered with horizontal velocity zero on contact.",
+      "limit": "Later state 44 samples showed movement returning. The fixture kept sending A during recovery."
+    },
+    "conductor_scoped_stop": {
+      "evidence": "work/rundown-candidate/conductor-stop-scoped/result.json",
+      "rundown_assertions": "work/rundown-candidate/conductor-stop-scoped/rundown-summary.json",
+      "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "hp_q12": [575388, 564636, 553884],
+      "observed": "Initial hit at frame 208, one linked stagger at frame 240, zero horizontal velocity in impact state 44 through frame 274 and native movement after state 0.",
+      "limit": "A copied-save room-arrival fixture with disposable healing. The raw verdict runs Boarding assertions; Rundown observations come from the recorded HP, state and velocity samples."
+    },
+    "light_scoped_links": {
+      "evidence": "work/rundown-candidate/rundown-stop-scoped-light/result.json",
+      "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "hp_q12": [32768, 22016, 11264, 512],
+      "observed": "One Power Dash and both links damaged the same light target. The final contact entered native knockdown state 41 at frame 140, then 48 at frame 156 and 49 at frame 174."
+    },
+    "receiver_probe": {
+      "instrumented_rom_prefix": "4c41c634",
+      "light_evidence": "work/rundown-candidate/rundown-kind-probe-light/result.json",
+      "heavy_evidence": "work/rundown-candidate/conductor-kind-probe/result.json",
+      "observed": "The separate observer sampled the kind passed to the receiver. The light links used 0x1d then 0x1f. The linked Conductor hit used 4."
+    },
+    "scoped_negative_controls": {
+      "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "root": "work/rundown-candidate/",
+      "cases": {
+        "rundown-stop-scoped-cancel/result.json": "R entered native evade state 57 during the first linked dash and the chain cleared.",
+        "rundown-stop-scoped-whiff/result.json": "No hit or follow-up.",
+        "rundown-stop-scoped-unowned/result.json": "Clearing bit 20 in disposable RAM left native states 0, 2, 44, 0 and zero links.",
+        "rundown-stop-scoped-wall/result.json": "Dashing into the room boundary entered states 2, 3, 10 without a link.",
+        "rundown-stop-scoped-hurt/result.json": "Injecting hurt during a linked dash entered state 63 and cleared the chain.",
+        "rundown-stop-scoped-death-retry/result.json": "After link one, a disposable hurt and zero-HP fixture entered the native death sequence and cleared the owner and lease."
+      },
+      "limit": "The first death fixture never armed a link. The wall boundary test alone does not identify an accepted prop receiver."
     }
   },
   "open": [
-    "Observe the actual kind and stop on the heavy receiver, and verify final light knockdown.",
     "Native MiniBoss actors are outside the base target registry. Scope expansion needs an independently checked recent weak identity and per-class HP fields.",
-    "Review private authored motion and mixed audio at normal speed.",
-    "Qualify the final composition and compare clean-build hashes before publication."
+    "Player assessment of the move in ordinary combat."
   ]
 }

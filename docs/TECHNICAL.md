@@ -2632,6 +2632,32 @@ The exploratory Rundown candidate `dba7b730` also observes result 4 for a
 non-enemy dash contact in a wall control with unchanged enemy HP. The
 accepted result alone therefore does not identify a hostile victim.
 
+**Candidate `badc31ce` (2026-11-18, observed Conductor fixture).** Allowing the
+bounded ARM9 DTCM stack range for the nested hit record reached the linked
+receiver on the Conductor. At frame 682 the single follow-up set the accepted
+stagger marker, moved the lease to recovery and zeroed horizontal velocity.
+Later samples in impact state 44 showed movement again. This trace establishes
+the contact stop, with the duration still open because the adapter continued
+sending A during the ended lease. Trace:
+`work/rundown-candidate/conductor-dash-badc31ce-new/result.json`.
+
+**Candidate `ef2e0a0d` (2026-11-18, observed Conductor fixture).** Steering now
+holds zero horizontal velocity in state 44 when the recovered lease and
+accepted-stagger marker are both set. The copied-save run observed one linked
+hit at frame 240, zero horizontal velocity through frames 240–274 and native
+movement after state 0. This holds the stop through the native impact state.
+The light target took both links with the stagger marker clear. Raw traces:
+`work/rundown-candidate/conductor-stop-scoped/result.json` and
+`work/rundown-candidate/rundown-stop-scoped-light/result.json`.
+
+The same candidate's final light link entered enemy state 41 at frame 140,
+then 48 at frame 156 and 49 at frame 174, the native knockdown sequence.
+A separate receiver-entry observer (`4c41c634`, 2026-11-18) sampled the kind
+written to the private hit records immediately before native dispatch. Light links
+used `0x1D` then `0x1F`. The Conductor link used `0x04`. These observations
+apply to those receivers. The unmodified dispatcher record still holds its
+original kind. See `reference/rundown.json` for both traces.
+
 ### Hunter revision-3 Web Yank (v0.34.0)
 
 2026-10-23, published candidate C over exact v0.33.1. High confidence from

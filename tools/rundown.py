@@ -14,7 +14,7 @@ from tools.crane_row import target
 from tools.qol_suits_menu import StringSlots, decode_grown
 
 VERSION = '0.44.0'
-DATE = '2026-11-17'
+DATE = '2026-11-18'
 PARENT = release_info.PROFILE_INFO['tasm-v0.43.0']
 PARENT_PATH = ROOT / 'build/version-0.43.0-final/Versioned.nds'
 # Current words and chain destinations: engine_map hooks, published v0.43.0.

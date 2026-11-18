@@ -294,6 +294,14 @@ steer:
  cmpne r0,#3
  cmpne r0,#44
  bne steer_done
+ // Once an accepted stagger ends a link, do not steer into the target
+ // during the impact recovery. Other states keep native movement.
+ cmp r0,#44
+ ldreq r1,[r5,#20]
+ cmpeq r1,#2
+ ldreq r1,[r5,#56]
+ cmpeq r1,#1
+ beq steer_stop
  ldr r7,[r5,#28]
  mov r0,r7
  bl 0x02152c68

@@ -20,6 +20,103 @@ class PureContract(unittest.TestCase):
         self.assertEqual(len(rd.HOOKS), len({site for site, _, _ in rd.HOOKS}))
 
 
+class RundownRuntime(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import struct
+        from tests import test_hunter_kit as foundation
+        from tools.crane_arm import assembled
+        cls.f = foundation.Runtime()
+        f = cls.f
+        values = dict(STATE=f.state, OLD_TRANSITION=0x021b0000, OLD_HIT=0x021b0100,
+                      OLD_THINK=0x021b0200, OLD_UPDATE=0x021b0300,
+                      OLD_CONTACT=0x021b0400, OLD_ANIMATION=0x021b0500,
+                      START_SCA=6020, RUN_SCA=6021, IMPACT_SCA=6022)
+        source = rd.Path(rd.__file__).with_suffix('.s').read_text(encoding='utf-8')
+        for key, value in values.items():
+            source = source.replace(key, f'0x{value:08x}')
+        names = ('steer', 'think', 'select_target', 'transition')
+        code = assembled(source + '\n.word ' + ','.join(names), f.at)
+        cls.entries = dict(zip(names, struct.unpack('<4I', code[-16:])))
+        cls.code = code[:-16]
+        cls.old_think = values['OLD_THINK']
+
+    def fixture(self):
+        f = self.f
+        p = f.fixture(x=25)
+        p.code(f.at, self.code)
+        for address, value in ((f.stats+12, 1 << 20), (f.state, f.hero),
+                (f.state+4, f.ctl), (f.state+8, 65), (f.state+16, 1),
+                (f.state+20, 1), (f.state+24, 0), (f.state+12, f.enemy),
+                (f.ctl+0x14, 44), (f.ctl+0x64, 0)):
+            p.put(address, value)
+        for i in range(12):
+            p.put(0x02154c40 + 16*i, 0)
+        return p
+
+    def call(self, p, entry, arg0, arg1=0, stubs=None):
+        f = self.f
+        regs = [0]*16
+        regs[0], regs[1], regs[13], regs[14], regs[15] = arg0, arg1, f.stack, f.end, self.entries[entry]
+        return p.run(regs, 0x1f, {f.end, self.old_think}, stubs or {})[0][0]
+
+    def test_accepted_heavy_stagger_stops_only_impact_recovery(self):
+        f = self.f
+        for native_state, phase, accepted, expected in ((44, 2, 1, 0),
+                (44, 2, 0, 0x4000), (44, 1, 1, 0x4000),
+                (2, 2, 1, 0x4000), (15, 2, 1, 1234)):
+            with self.subTest(native_state=native_state, phase=phase, accepted=accepted):
+                p = self.fixture()
+                for address, value in ((f.state+20, phase), (f.state+28, f.enemy),
+                        (f.state+56, accepted), (f.ctl+0x14, native_state),
+                        (f.hero+0x18, 1234)):
+                    p.put(address, value)
+                self.call(p, 'steer', f.hero, stubs={0x02152c68: f.result(1)})
+                self.assertEqual(p.get(f.hero+0x18), expected)
+
+    def test_owner_lifecycle_clears_lease(self):
+        f = self.f
+        cases = ('valid', 'hurt', 'death', 'controller', 'room', 'form')
+        for case in cases:
+            with self.subTest(case=case):
+                p = self.fixture()
+                controller = f.ctl
+                if case == 'hurt': p.put(f.ctl+0x14, 63)
+                if case == 'death': p.put(f.ctl+0x14, 80)
+                if case == 'controller': controller = f.ctl+0x100
+                if case == 'room': p.put(f.stats, 66)
+                if case == 'form': p.put(f.hero+0x34, 0)
+                self.call(p, 'think', controller)
+                self.assertEqual(p.get(f.state), f.hero if case == 'valid' else 0)
+                self.assertEqual(p.get(f.state+20), 1 if case == 'valid' else 0)
+
+    def test_target_fallback_bounds_and_transition_cap(self):
+        f = self.f
+        p = self.fixture()
+        # Dead preferred, nearest valid forward, farther forward, behind, out of range.
+        actors = (f.enemy, f.enemy+0x200, f.enemy+0x400, f.enemy+0x600, f.enemy+0x800)
+        for i, (actor, x) in enumerate(zip(actors, (10, 12, 25, -5, 41))):
+            motion = f.em + i*0x400
+            p.put(0x02154c40+16*i, actor)
+            p.put(actor+0x30, motion); p.put(actor+0x44, 0 if i == 0 else 100)
+            p.put(motion, actor)
+            for off, value in ((0x7c, x*4096), (0x80, 0), (0x160, 0), (0x164, 0)):
+                p.put(motion+off, value)
+        def live(probe, regs, flags):
+            regs[0] = int(regs[0] in actors)
+            return flags
+        self.assertEqual(self.call(p, 'select_target', f.hero, actors[0], {0x02152c68: live}), actors[1])
+        for actor in actors: p.put(actor+0x44, 0)
+        self.assertEqual(self.call(p, 'select_target', f.hero, actors[0], {0x02152c68: live}), 0)
+        stubs = {0x02152c5c: f.result(0), 0x020cff0c: f.result(1),
+                 0x020cfc34: f.result(0), 0x02152c68: live}
+        self.assertEqual(self.call(p, 'transition', f.ctl, stubs=stubs), 0x7fffffff)
+        self.assertEqual(p.get(f.state+20), 2)
+        p = self.fixture(); p.put(f.state+16, 2)
+        self.assertEqual(self.call(p, 'transition', f.ctl, stubs=stubs), 0x7fffffff)
+        self.assertEqual((p.get(f.state+16), p.get(f.state+20)), (2, 2))
+
+
 @unittest.skipUnless(rd.PARENT_PATH.exists(), 'private parent ROM missing')
 class PrivateContract(unittest.TestCase):
     @classmethod

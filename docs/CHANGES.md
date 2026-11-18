@@ -4,7 +4,7 @@ Current stable release status is in [TASKS](TASKS.md). Proposed mechanics are
 in the [roadmap](ROADMAP.md) (formerly TASM_ROADMAP); a proposal is not shipped
 behavior. Historical exact evidence is preserved in the archive.
 
-The latest numbered release below is v0.43.0. Each section records behavior,
+The latest numbered release below is v0.44.0. Each section records behavior,
 tests and limits at that publication; later fixes and player feedback supersede
 earlier pending work. Historical battery hashes are observations, never restore
 instructions. The current design queue and verdicts are in ROADMAP/TASKS.
@@ -18,6 +18,24 @@ During development we start at 0.1.0. Each published number identifies one exact
 ROM; the publisher rejects a reused version with a different hash. Build logs,
 `reference/releases.json` and per-ROM release metadata record what shipped when.
 This file is the only human-readable release/change log. No per-release Markdown.
+
+## v0.44.0 - 2026-11-18 - Spider-Man 2099 Rundown
+
+Rundown replaces Hunter's Return in the existing Black Webbed Fury purchase.
+After a landed ground Power Dash, tap A to pursue the target. A second linked
+hit knocks a light target down. A linked shoulder check staggers the Conductor
+once and stops Miguel through impact recovery. R still evades. The linked
+start, chase and impact use three private clips on the 2099 rig.
+
+The installed ROM matches the clean rebuild at SHA256
+`ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458`.
+All 853 tests passed across 113 modules. A copied-save Continue preserved
+room 38, 3,842 XP and all three measured ability words. The test fight
+confirmed both light links and the native knockdown. A third follow-up press
+produced no fourth hit. Red, Pursuit and the native wall, floor, crawl and
+swing controls passed. The Conductor is the verified boss. The nearest-target
+fallback was checked in the assembled runtime. The player's feel verdict is
+open. See `reference/rundown.json` for the footage and qualification details.
 
 ## v0.43.0 - 2026-11-17 - Spider-Man 2099 Relentless Pursuit
 
