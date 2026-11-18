@@ -380,6 +380,12 @@ PROFILE_INFO['tasm-v0.42.0'] = {
     'rom_sha256':'41bb7db548c40dee7c0c290ff88c14dbbcc86be1c139facd0fc15e8784039cd0',
     'arm9_sha256':'a6c2f137e36275257e7b3ed5a393969fbfacf9f378834c0dd06205d9d407f6d8',
 }
+PROFILE_INFO['tasm-v0.43.0'] = {
+    **PROFILE_INFO['tasm-v0.42.0'], 'version':'0.43.0', 'date':'2026-11-17',
+    'relentless_pursuit':True,
+    'rom_sha256':'032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac',
+    'arm9_sha256':'9c4ee76d69cae82de75bbad579c8c01ab9cfe964895c769c7cd45dc544e40ee1',
+}
 PROFILES = tuple(PROFILE_INFO)
 HISTORY = Path(__file__).resolve().parents[1] / 'reference/releases.json'
 

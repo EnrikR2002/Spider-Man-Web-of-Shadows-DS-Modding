@@ -4,7 +4,7 @@ Current stable release status is in [TASKS](TASKS.md). Proposed mechanics are
 in the [roadmap](ROADMAP.md) (formerly TASM_ROADMAP); a proposal is not shipped
 behavior. Historical exact evidence is preserved in the archive.
 
-The latest numbered release below is v0.42.0. Each section records behavior,
+The latest numbered release below is v0.43.0. Each section records behavior,
 tests and limits at that publication; later fixes and player feedback supersede
 earlier pending work. Historical battery hashes are observations, never restore
 instructions. The current design queue and verdicts are in ROADMAP/TASKS.
@@ -18,6 +18,28 @@ During development we start at 0.1.0. Each published number identifies one exact
 ROM; the publisher rejects a reused version with a different hash. Build logs,
 `reference/releases.json` and per-ROM release metadata record what shipped when.
 This file is the only human-readable release/change log. No per-release Markdown.
+
+## v0.43.0 - 2026-11-17 - Spider-Man 2099 Relentless Pursuit
+
+Relentless Pursuit replaces Talon Pounce in the existing 225 XP Black Super
+Charge slot. After landing a grounded Y hit, evade with R and tap Y to resume
+with the next native strike. An early tap buffers through dodge recovery.
+Miguel can turn toward another enemy within claw range. A finished string
+starts fresh, and deliberate Down+R → Y still uses Drill Kick. The hold-Y
+coil, both leaps and Pounce's upward Boarding entry are retired. Quick Charge
+keeps its purchase and dependency while its new effect is deferred.
+
+The installed ROM matches the reviewed SHA256
+`032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac`.
+All 843 strict tests across 112 isolated modules and 20 recorded gameplay
+cases passed. In the recorded fight an enemy starts an attack during the
+evade and the follow-up deals HP damage. Fresh Continue from the current
+battery retains both purchased rows and the same progress. The guarded build
+retains v0.42.0 and the actual battery matches its checkpoint byte for byte.
+
+The trial uses the native animations and audio. Independent review covered
+stills and input traces, and the player's look and feel verdict is open.
+See `reference/relentless_pursuit.json` for the footage, controls and limits.
 
 ## v0.42.0 - 2026-11-06 - Spider-Man 2099 Talon Pounce
 

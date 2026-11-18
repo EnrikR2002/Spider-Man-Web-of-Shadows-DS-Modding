@@ -4,10 +4,9 @@ Private USA CS5E research. ROMs/extracted assets/builds/saves stay private.
 
 **Play:** `Play Spider-Man.cmd` -> Continue -> play -> save in-game -> close.
 The agent handles the stable ROM, releases and progress backups.
-Current release: **v0.42.0**. **Talon Pounce** uses Super Charge's 225 XP slot
-in the Black upgrade list. Hold Y to coil, then release for a low pounce.
-Hold Up on release to rake upward into a juggle or approach a boss for
-Boarding. Luna scored the build 8.1/10 for look and 8.0/10 for in-engine feel.
+Current release: **v0.43.0**. **Relentless Pursuit** takes over Super Charge's
+225 XP slot in the Black upgrade list. Land a ground Y strike, evade with R,
+then tap Y to continue the string. Existing purchases carry over.
 Details: [Changes](docs/CHANGES.md). What comes next: [Roadmap](docs/ROADMAP.md#now).
 
 ## Find what you need

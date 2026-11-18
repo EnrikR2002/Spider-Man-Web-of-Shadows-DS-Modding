@@ -17,7 +17,7 @@ says go; record every verdict in the [feedback log](#player-feedback-log).
 
 | # | Item | Status | Next step |
 |---|---|---|---|
-| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Player rejected the shipped Talon Pounce and agreed to try a [ground evade follow-up](#relentless-pursuit-ground-evade-follow-up) | Implement and qualify the replacement in a candidate for player testing |
+| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) replaces Talon Pounce in the v0.43.0 player trial | Get the player's verdict on the replacement |
 | 2 | Taller 2099, scarlet webs, Hunter's Return and Talon Lift; retained Vortex/Conductor/Vitality | Shipped, agent-tested | Player plays and gives a verdict |
 | 3 | [Midnight Line](#midnight-line) full-route verdict | Shipped, agent-tested | Player replays the full route |
 | 4 | [Crane Row](#crane-row) full vertical route | Shipped, agent-tested | Player replays the full route |
@@ -150,7 +150,7 @@ a varied kit also scores better.
 | Input | Action |
 |---|---|
 | Y, Y, Y... | Native Black string; late-pause branches become Talon Line and Shredder |
-| Land ground Y, R, tap Y | Relentless Pursuit (planned). Resume the string after one native evade |
+| Land ground Y, R, tap Y | Relentless Pursuit. Resume the string after one native evade |
 | Air Y | Sky Rake |
 | Down+Y next to a downed enemy | Roof Pin (otherwise native Down+Y) |
 | A on the ground | Native Power Dash; A again after a dash hit = Rundown |
@@ -230,7 +230,7 @@ picks the ender: Up launches (0x25), Forward blasts back (0x1F), Down smashes
 the enemy to the floor (knockdown plus one small bounce). Heavy: flurry
 staggers, then a heavy rip.
 
-**6. Relentless Pursuit (Super Charge, designed, 225 XP).** Working name for
+**6. Relentless Pursuit (Super Charge, v0.43.0 trial, 225 XP).** See
 the ground evade follow-up below. Reuses bit 25 and event 334.
 
 **7. Relentless (Quick Charge, deferred).** Keep bit 26 and the Super Charge
@@ -346,9 +346,16 @@ Open questions for the capstone lab:
 
 ### Relentless Pursuit ground evade follow-up
 
-**Designed for a player trial, 2026-11-13.** Talon Pounce still ships in
-v0.42.0. The replacement removes the hold-Y coil, both leaps and the upward
-Boarding entry from Pounce. Existing Super Charge purchases carry over.
+**Player trial, v0.43.0.** The replacement removes the hold-Y coil, both leaps
+and the upward Boarding entry from Talon Pounce. Existing Super Charge
+purchases carry over.
+
+The implementation preserves native evade
+movement and recovery, buffers a fresh neutral Y, and restores the next native
+string node after an accepted ground hit. Early/late taps, Enhanced cartwheel,
+second-target and finisher/late-branch cases have agent evidence. TASKS and
+`reference/relentless_pursuit.json` identify the exact build and limits.
+The player trial will determine whether the follow-up earns its place.
 
 - **Use case.** Land Y → Y, evade a counter with R, then tap Y to land the next
   strike. Use the evade to stay on the same enemy or turn toward another
@@ -675,6 +682,7 @@ Newest first. Record each new verdict here the day it is given.
 
 | Date / build | Player said | What it decided |
 |---|---|---|
+| 2026-11-17, v0.42.0 | Implement the next 2099 skill, replacing Talon Pounce. | Relentless Pursuit is available in v0.43.0 for the player trial. The verdict is open. |
 | 2026-11-13, v0.42.0 | Agreed to try the ground evade follow-up and asked for a docs handoff before implementation. | Trial the one-dodge ground string follow-up in the same slot. Implement it in a new session. |
 | 2026-11-12, v0.42.0 | Most changes are good. A is faster and chains better than Talon Pounce, which feels slow, clunky and one-off. Holding Y slightly too long interrupts normal ground strings. | Player rejected Talon Pounce and preferred exploring a ground evade follow-up. |
 | 2026-11-06, v0.41.0 | Implement the next 2099 skill. Luna must rate look and feel at least 8/10 | Talon Pounce ships in v0.42.0 after Luna rates look 8.1/10 and in-engine feel 8.0/10. The player's in-game verdict is open |

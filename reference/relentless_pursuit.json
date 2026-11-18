@@ -1,0 +1,494 @@
+{
+  "assembly_checks": [
+    "Keystone assembly",
+    "literal references",
+    "native branch targets",
+    "self branches"
+  ],
+  "battery_after": {
+    "length": 634,
+    "sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+    "unchanged": true
+  },
+  "candidate": "build/pursuit-final-candidate/Versioned.nds",
+  "candidate_arm9_sha256": "9c4ee76d69cae82de75bbad579c8c01ab9cfe964895c769c7cd45dc544e40ee1",
+  "candidate_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+  "cases": {
+    "death_fixture": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "cleared_after_interruption": true,
+        "first_two_hp_hits": true,
+        "native_interruption_entered": true,
+        "no_buffered_followup": true
+      },
+      "evidence": "work/pursuit-interrupt/death_fixture/result.json",
+      "limits": "Disposable native controller-state interruption; death also sets player HP to zero in RAM. No live enemy caused this interruption.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "down_roll": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "native_drill_kick": true
+      },
+      "evidence": "work/pursuit-current/down/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "early": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "followup_hp_hit": true,
+        "next_native_node": true
+      },
+      "evidence": "work/pursuit-current/early/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "expiry": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "fresh_native_string": true
+      },
+      "evidence": "work/pursuit-current/expiry/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "hurt_fixture": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "cleared_after_interruption": true,
+        "first_two_hp_hits": true,
+        "native_interruption_entered": true,
+        "no_buffered_followup": true
+      },
+      "evidence": "work/pursuit-interrupt/hurt_fixture/result.json",
+      "limits": "Disposable native controller-state interruption; death also sets player HP to zero in RAM. No live enemy caused this interruption.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "jump": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "cleared_after_transition": true,
+        "first_two_hp_hits": true,
+        "native_transition": true
+      },
+      "evidence": "work/pursuit-current/jump/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "late": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "followup_hp_hit": true,
+        "next_native_node": true
+      },
+      "evidence": "work/pursuit-extra/late/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "late_branch": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "expected_followup": true,
+        "first_two_hp_hits": true,
+        "target_node_was_reached": true
+      },
+      "evidence": "work/pursuit-extra/branch2/result.json",
+      "limits": "Target HP raised to 0x20000 and native bit23 set in disposable RAM; native hits, evade and follow-up.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "preheld": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "no_automatic_followup": true
+      },
+      "evidence": "work/pursuit-current/preheld/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "protected": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "fresh_native_string": true,
+        "no_armed_token": true,
+        "no_initial_damage": true
+      },
+      "evidence": "work/pursuit-current/protected/result.json",
+      "limits": "Enemy state51/clock0 repeatedly staged in disposable RAM during initial strikes; native result1 verified separately by instrumented probe.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "red_native_training": {
+      "checks": {
+        "battery_unchanged": true,
+        "cleanup": true,
+        "native_path": true,
+        "trained_in_requested_form": true
+      },
+      "evidence": "work/pursuit-controls/red/result.json",
+      "limits": "Real-input Red training baseline; not exhaustive Red skill coverage.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "room_return": {
+      "arrival": {
+        "actor": 36507492,
+        "frame": 326,
+        "fresh": 1,
+        "phase": 3,
+        "player_state": 0,
+        "room": 38
+      },
+      "checks": {
+        "actual_and_copy_unchanged": true,
+        "buffer_armed_before_return": true,
+        "cleared_on_new_actor_updates": true,
+        "native_room_changed": true,
+        "no_attack_before_clear": true
+      },
+      "cleared": {
+        "actor": 36507492,
+        "frame": 332,
+        "fresh": 1,
+        "phase": 0,
+        "player_state": 0,
+        "room": 38
+      },
+      "evidence": "work/pursuit-interrupt/room_return_final/result.json",
+      "limits": "Native pause-menu Return loads room38 from training room70. Phase remains set during scene teardown; new actor appears at326 and phase clears by332 before any ground attack.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "second_dodge": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "fresh_native_string": true
+      },
+      "evidence": "work/pursuit-current/second/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "second_target": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "next_native_node": true,
+        "second_target_hp_hit": true
+      },
+      "evidence": "work/pursuit-retry/second_target/result.json",
+      "limits": "Both targets positioned at initial setup; both had previously been damaged, and the follow-up damaged both. This checks distinct actors, not exclusive target selection.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "shared_upgrades_off": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "followup_hp_hit": true,
+        "next_native_node": true
+      },
+      "evidence": "work/pursuit-controls/shared-off/result.json",
+      "limits": "Both shared Drill Kick and Enhanced Dodge bits were cleared in disposable RAM; the purchased Black row was set.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "side": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "followup_hp_hit": true,
+        "next_native_node": true
+      },
+      "evidence": "work/pursuit-current/side/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "switch": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "cleared_after_transition": true,
+        "first_two_hp_hits": true,
+        "native_transition": true
+      },
+      "evidence": "work/pursuit-current/switch/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "terminal": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "expected_followup": true,
+        "first_two_hp_hits": true,
+        "target_node_was_reached": true
+      },
+      "evidence": "work/pursuit-retry/terminal/result.json",
+      "limits": "Target HP raised to 0x20000 in disposable RAM at setup; native hits, evade and follow-up.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "unowned": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "fresh_native_string": true
+      },
+      "evidence": "work/pursuit-current/unowned/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "whiff": {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "fresh_native_string": true,
+        "no_armed_token": true,
+        "no_initial_damage": true
+      },
+      "evidence": "work/pursuit-current/whiff/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    }
+  },
+  "composition": "build/pursuit-compose/Versioned.nds",
+  "composition_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+  "failed_or_limited_runs": [
+    {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "followup_hp_hit": false,
+        "next_native_node": true
+      },
+      "evidence": "work/pursuit-current/late/result.json",
+      "note": "Node 7 selected but the enemy interrupted before the HP hit; a separate unsuppressed shorter-late tap passed."
+    },
+    {
+      "checks": {
+        "battery_unchanged": true,
+        "black_form": true,
+        "first_two_hp_hits": true,
+        "next_native_node": true,
+        "second_target_hp_hit": false
+      },
+      "evidence": "work/pursuit-second-capture/result.json",
+      "note": "Captured second-target sequence did not hit; separate real-input second-target run passed."
+    },
+    {
+      "checks": {
+        "actual_battery_unchanged": true,
+        "fresh_continue_keeps_purchase": false,
+        "native_checkpoint_and_hp": true,
+        "native_purchase": false,
+        "native_refund": true,
+        "native_repurchase": false
+      },
+      "evidence": "work/pursuit-shop/result.json",
+      "note": "Generic purchase/refund fixture expects bit25 initially unowned; the actual source save already owns bits25 and26. Not a successful shop qualification."
+    },
+    {
+      "evidence": "work/pursuit-interrupt/room_return/result.json",
+      "note": "Initial assertion falsely treated outgoing actor during scene teardown as a new arrival; corrected assertion distinguishes actor identity and records deferred clearance."
+    }
+  ],
+  "footage": {
+    "early_sheet": "work/pursuit-video/early-sheet.png",
+    "limits": "59.898 fps, 256x192 native top screen, staged training, mixed audio; second-target sheet is the failed captured attempt, not the passing uncaptured run.",
+    "second_target_sheet": "work/pursuit-video/second-target-sheet.png",
+    "video": "work/pursuit-video/pursuit-early.mp4"
+  },
+  "fresh_continue": {
+    "bit25_owned": true,
+    "bit26_owned": true,
+    "candidate_profile": "work/pursuit-owned/owned-player-profile.json",
+    "candidate_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+    "limits": "Existing owned row persisted on ordinary Continue; no new purchase was made in this comparison.",
+    "matched_fields": [
+      "source_sha256",
+      "ability_words",
+      "xp",
+      "initial_hp",
+      "room"
+    ],
+    "parent_profile": "work/pursuit-owned-parent/owned-player-profile.json",
+    "passed": true,
+    "published_parent_sha256": "41bb7db548c40dee7c0c290ff88c14dbbcc86be1c139facd0fc15e8784039cd0",
+    "source_battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891"
+  },
+  "independent_reviews": {
+    "asset_scope": "No motion or audio resources were changed; player verdict remains open.",
+    "code": {
+      "result": "No blocking code defect found; requested apply-time ARM9 scope guard was subsequently implemented and tested.",
+      "reviewer": "Terra",
+      "scope": "Bounded ARM hook ABI, eligibility, chaining and cleanup review"
+    },
+    "presentation": {
+      "limits": "The actual evidence fixture holds eligible enemy idle/attack states only for frame <50; no per-frame holding occurs afterward.",
+      "result": "Could not play or hear the MP4 and assigned no look or live-feel score. A mechanical input-to-hit assessment is not a feel verdict.",
+      "reviewer": "Luna",
+      "scope": "Two still contact sheets and their associated traces only"
+    }
+  },
+  "modified_resources": [
+    "American.strings",
+    "English.strings"
+  ],
+  "observed_live_counter_sequence": {
+    "evidence": "work/pursuit-video/result.json",
+    "inputs": "Y 40, Y 79, R 100, fresh Y 108",
+    "limits": "Does not by itself prove the evade caused an attack to miss, nor establish player feel.",
+    "observation": "Dodge state53 at 108; target independently in attack state15/action55 at frames121\u2013125; node7 follow-up reduced target HP 18432 to 11264 at 140. Player did not enter hurt during this interval.",
+    "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+    "setup": "Target and player staged before combat; enemy idle/attack states held only while frame <50. No per-frame enemy holding afterward."
+  },
+  "parent_sha256": "41bb7db548c40dee7c0c290ff88c14dbbcc86be1c139facd0fc15e8784039cd0",
+  "parent_version": "0.42.0",
+  "pending": [
+    "Player trial and verdict on gameplay feel and presentation",
+    "Zero-health targets and additional armor cases"
+  ],
+  "profile": {
+    "arm9_sha256": "9c4ee76d69cae82de75bbad579c8c01ab9cfe964895c769c7cd45dc544e40ee1",
+    "current_profile_changed": true,
+    "name": "tasm-v0.43.0",
+    "recipe": "build/version-0.43.0-final/gameplay_profile.json",
+    "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+  },
+  "publication": {
+    "backup_rom_matches_parent": true,
+    "battery_checkpoint": "before-build-dsv-33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+    "battery_matches_checkpoint": true,
+    "canonical_rom": "build/version-0.43.0-final/Versioned.nds",
+    "command": "python tools/playtest.py build",
+    "installed_bytes_match_candidate": true,
+    "stable_rom": "build/Spider-Man-WoS-modded.nds",
+    "version_text_verified_in_both_locales": true
+  },
+  "protected_instrumented_probe": {
+    "evidence": "work/pursuit-extra/protected-probe/result.json",
+    "limits": "Additional observer changes ARM9 and chains to the same candidate hook; the uninstrumented candidate protected fixture is listed under cases.",
+    "native_receiver_records": [
+      [
+        1,
+        5,
+        46,
+        5,
+        55,
+        36508416
+      ],
+      [
+        1,
+        2,
+        46,
+        6,
+        63,
+        36508416
+      ],
+      [
+        4,
+        5,
+        46,
+        5,
+        55,
+        36508416
+      ]
+    ],
+    "rom_sha256": "83b3ecc4375c4922e55f24f1b4045c67f011bcb5c8b46b3d1ff7a3aab215f2b7"
+  },
+  "scope": {
+    "allocation_bytes": 4096,
+    "allocator_offsets": [
+      2916,
+      1045364
+    ],
+    "existing_hook_words": 11,
+    "previous_autoload_trailer_unchanged": true
+  },
+  "selected_native_controls": {
+    "boarding_conductor_cancel": {
+      "checks": {
+        "actual_battery_unchanged": true,
+        "cleanup_complete": true,
+        "owned_gate": true,
+        "real_target": true
+      },
+      "evidence": "work/pursuit-controls/boarding-conductor/result.json",
+      "limits": "Latest actual DSV copy, measured current ownership/XP, compiled initial room arrival, disposable Boarding bit and player healing. Mini uses its own original native arena, placement, encounter script and pre-input player layouts; dialogue is dismissed with A and the defeated flag is reset in disposable RAM. Wall uses a parked native target across Test_Combat01 boundary, with a precompiled idle-only thinker for that fixture; only that target is parked during the move. Otherwise approach/jump/Y/A/R/L, boss AI, HP, gravity and collision remain native. Named hurt/death/room/form/target fault cases inject only that interruption after boarding; lethal alone sets the linked boss to one HP once before the real tear. No research save adoption, campaign entrance, victory, difficulty or player-acceptance claim.",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "boarding_mini_fixture": {
+      "evidence": "work/pursuit-control-boarding.log",
+      "limits": "Fixture repack refused a non-padding NitroFS gap; this is not a gameplay observation.",
+      "passed": false
+    },
+    "manual_lift_and_air_y": {
+      "evidence": "work/pursuit-controls/lift/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    },
+    "yank_then_talon_lift": {
+      "evidence": "work/pursuit-controls/yank-lift/result.json",
+      "passed": true,
+      "rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac"
+    }
+  },
+  "shared_upgrade_controls": {
+    "both_cleared_candidate": "work/pursuit-controls/shared-off/result.json",
+    "both_owned_candidate": "work/pursuit-current/early/result.json",
+    "limits": "Disposable RAM toggles; the source DSV was not edited."
+  },
+  "source_battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+  "status": "installed locally for the player trial",
+  "strict_suite": {
+    "focused_isolated_status": "99 passed, 0 failed, 0 skipped across 7 modules",
+    "focused_logs": [
+      "work/pursuit-strict-relentless_pursuit.log",
+      "work/pursuit-strict-talon_pounce.log",
+      "work/pursuit-strict-tasm_kit.log",
+      "work/pursuit-strict-hunter_kit.log",
+      "work/pursuit-strict-web_yank_combo.log",
+      "work/pursuit-strict-boarding.log",
+      "work/pursuit-strict-freefall.log"
+    ],
+    "full_isolated_followup": {
+      "logs": "work/pursuit-full-strict/",
+      "reuse": "Seven exact-candidate strict module logs from the prior run are retained as passing evidence.",
+      "status": "running",
+      "summary": "work/pursuit-full-strict/summary.json"
+    },
+    "log": "work/pursuit-strict-tests.log",
+    "status": "843 passed, 0 failed, 0 skipped across 112 isolated modules",
+    "summary": "work/pursuit-full-strict/summary.json",
+    "monolithic_attempt": "Interrupted after prolonged no-progress and rising memory. The isolated run completed all modules.",
+    "visible_tests_before_interrupt": 56
+  },
+  "version": "0.43.0"
+}

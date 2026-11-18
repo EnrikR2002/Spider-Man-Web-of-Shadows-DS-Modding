@@ -1,6 +1,6 @@
 # Current work and handoff
 
-Updated 2026-11-16 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
+Updated 2026-11-17 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
 workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
@@ -8,12 +8,25 @@ workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 Trial [Relentless Pursuit](ROADMAP.md#relentless-pursuit-ground-evade-follow-up),
 Miguel's ground evade follow-up, in the existing 225 XP Super Charge slot.
 The player rejected v0.42.0's Talon Pounce because A was faster, chained
-better and avoided accidental charging in ground strings. Implementation and
-playtesting are pending.
+better and avoided accidental charging in ground strings. Requested on
+2026-11-17 and implemented for the v0.43.0 player trial.
 
-The [Pounce receipt](../reference/talon_pounce.json) covers the shipped move.
-Red Spider Reflex carries a string node across a dodge. The existing Vortex
-interaction shows where Drill Kick can take priority.
+Candidate `build/pursuit-final-candidate/Versioned.nds`, SHA256
+`032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac`,
+matches the clean composition rebuild. Receipt:
+`reference/relentless_pursuit.json`. All 843 strict tests pass across 112
+isolated modules, with no skips. All 20 recorded gameplay cases pass.
+Real-input early/late buffering, Enhanced cartwheel, second target, terminal
+and pause-branch nodes, Drill Kick, expiry, whiff/protected/preheld/second-R
+controls pass. The captured enemy attacks during the dodge after setup ends,
+and the next strike deals HP damage. Fresh Continue preserves current ownership,
+XP, HP and room. Actual 634-byte battery SHA256 starts `33a0c78d` and is unchanged.
+
+Independent code review found no blocking defect; apply-time ARM9 scope guards
+were added. Luna could not play the MP4 and did not assign look/feel scores.
+Normal-rate footage: `work/pursuit-video/pursuit-early.mp4`. A second captured
+target run misses; its separate uncaptured passing run is identified in the
+receipt. Player feel and audio remain open.
 
 **Engine map (2026-11-14, no game change).** `python tools/engine_map.py`
 answers what an engine address, class, state, action, ability bit or
@@ -56,45 +69,28 @@ unchecked caller registers; and its pin check is skipped when no pin exists.
 
 ## Published build
 
-Stable `build/Spider-Man-WoS-modded.nds` is **v0.42.0**, SHA256
-`41bb7db548c40dee7c0c290ff88c14dbbcc86be1c139facd0fc15e8784039cd0`.
+Stable `build/Spider-Man-WoS-modded.nds` is **v0.43.0**, SHA256
+`032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac`.
 `tools/playtest.py build` installed the exact reviewed ROM from the clean
-source. Boot and Options show v0.42.0. The v0.41.0 ROM, metadata and recipe
-are preserved under `build/releases` and `build/version-0.41.0-final`.
+source. Boot and Options show v0.43.0. The v0.42.0 ROM, metadata and recipe
+are preserved under `build/releases` and `build/version-0.42.0-final`.
+The v0.43.0 ROM and recipe are retained under `build/version-0.43.0-final`.
 The actual 634-byte DSV matched its validated checkpoint byte for byte.
 Read the actual battery afresh before the next lab or release.
 
 ## Blockers and next exact action
 
-Next session, implement a private candidate against exact v0.42.0. Follow
-DEVELOPMENT's guarded post-pass workflow and read the latest actual battery
-before creating a disposable copy. Lead and workers split each step (AGENTS).
+Hurt and death fixtures clear Pursuit. In the native room return, the token
+clears on the new player's controller updates before any ground attack.
+Native Web Yank/Talon Lift/air Y and Conductor Boarding/R controls pass; the
+MiniBoss fixture failed to repack an occupied NitroFS gap before gameplay.
+The generic buy/refund fixture cannot refund bit25 while dependent bit26 is
+owned; parent/candidate fresh Continue instead confirms existing purchases.
 
-1. Trace a native Black grounded Y hit → R → Y with Drill Kick and Enhanced
-   Dodge toggled on the copy. Read TECHNICAL's [player state machine](TECHNICAL.md#player-state-machine-and-red-kit-hooks-v020)
-   and [Vortex evade precedent](TECHNICAL.md#conditional-tether-vortex-and-conductor-armor-v031-research).
-   Use current string contact evidence, the native node and the actual evade
-   transition. Check how a buffered Y survives to the normal attack window.
-   Static head start, unconfirmed in a trace (`engine_map.py table
-   GroundTransitions`, `dis 0x020B5950`): in dodge state 53 the evade
-   transition ignores a queued Y for 8 updates, then lets the attack
-   transition take it; the string node lives 10 updates after state 46.
-   Existing hooks there: `0x020B57A0`, `0x020B5C58`.
-2. Replace the Pounce routes for owned Black bit 25, including the coil and
-   upward Boarding handoff. Keep event 334, the 225 XP price, existing save
-   ownership and the bit 26 dependency. Update shop text to describe the
-   follow-up and retire the coil description. Defer Quick Charge's new effect.
-3. Qualify the candidate with real inputs against a counterattacking enemy:
-   Y → Y → R → one buffered Y must land the next strike and deal real HP
-   damage. Repeat turning toward a second enemy. Check late taps, holding Y,
-   whiffs, ignored hits, second R, terminal and late-branch nodes, and cleanup
-   on hurt, death, leaving the ground, room or form change. Check deliberate
-   Down+R → Drill Kick and ordinary evade priority with both shared upgrades,
-   Red and unowned behavior, Web Yank/Talon Lift, native air and
-   Boarding routes, and the existing purchase on fresh Continue.
-4. Prepare the qualified candidate and normal-speed footage for the player
-   trial. Responsiveness, spacing and value against real counters still need
-   the player's verdict.
+Player trial: launch `Play Spider-Man.cmd`, Continue in Black, and try landed
+Y → Y → R → tap Y against counters. Check responsiveness, spacing and whether
+the next strike is worth using in normal fights. Record the verdict in ROADMAP
+before choosing the next slice. Quick Charge's new role is deferred.
 
 For the Crane Row study, review Ballast's motion and mixed audio before expanding
 to Maw and Spore: neither available reviewer can play or hear the clip, so the
