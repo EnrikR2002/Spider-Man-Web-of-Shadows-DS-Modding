@@ -622,22 +622,45 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=('run', 'all', 'list', '_child'))
     parser.add_argument('name', nargs='?')
-    parser.add_argument('--rom', default=str(ROOT / 'build/midnight-line/chapter.nds'))
+    parser.add_argument('--rom', help='Candidate ROM (required with --qualify)')
+    parser.add_argument('--qualify', action='store_true', help='Require an explicit ROM and matching build metadata for all')
     parser.add_argument('--jobs', type=int, default=5)
     parser.add_argument('--tag', default='', help='suffix of the report and capture names')
     parser.add_argument('--tries', type=int, default=3, help='all: reruns of a failing route (fights vary between runs)')
     args = parser.parse_args(argv)
+    if args.qualify and (args.command != 'all' or not args.rom):
+        parser.error('--qualify requires all and an explicit --rom')
+    args.rom = args.rom or str(ROOT / 'build/midnight-line/chapter.nds')
+    metadata = Path(args.rom).with_suffix('.build.json')
+    sidecar = None
+    if args.qualify:
+        try:
+            digest = w.sha256(Path(args.rom).read_bytes())
+            sidecar = json.loads(metadata.read_text(encoding='utf-8'))
+            if not isinstance(sidecar, dict) or sidecar.get('output_rom_sha256') != digest:
+                raise ValueError('sidecar SHA256 does not match candidate')
+        except (OSError, ValueError) as exc:
+            parser.error(f'qualification requires matching ROM sidecar: {exc}')
     # The overhaul retains room IDs but replaces the old clone coordinates.
     # Qualify its actual authored doors with the arrival/input navigator.
-    metadata = Path(args.rom).with_suffix('.build.json')
-    if args.command == 'all' and metadata.exists() and json.loads(metadata.read_text()).get('chapter_renewal'):
+    if sidecar is None and args.command == 'all' and metadata.exists():
+        sidecar = json.loads(metadata.read_text(encoding='utf-8'))
+    sidecar = sidecar or {}
+    if args.qualify: print(f'Qualified candidate SHA256: {digest}', flush=True)
+    if args.command == 'all' and sidecar.get('chapter_renewal'):
         from tools import chapter_renewal_lab
+        if args.qualify:
+            print(f'Navigator: chapter_renewal_lab; output: {chapter_renewal_lab.OUT}; Crane output: {chapter_renewal_lab.CRANE_OUT}; baseline: native arrivals, real-input door traversal; fixtures as reported', flush=True)
         report=chapter_renewal_lab.main(['all','--rom',args.rom,'--jobs',str(args.jobs)])
         return 0 if report['passed'] else 1
-    if args.command == 'all' and metadata.exists() and json.loads(metadata.read_text()).get('midnight_rework'):
+    if args.command == 'all' and sidecar.get('midnight_rework'):
         from tools import midnight_rework_lab
+        if args.qualify:
+            print(f'Navigator: midnight_rework_lab; output: {midnight_rework_lab.OUT}; baseline: native arrivals, real-input door traversal; fixtures as reported', flush=True)
         report=midnight_rework_lab.main(['all','--rom',args.rom,'--jobs',str(args.jobs)])
         return 0 if report['passed'] else 1
+    if args.qualify:
+        print(f'Navigator: midnight_walk; output: {OUT}; baseline: scripted routes and fixtures as reported', flush=True)
     if args.command == 'list':
         for name, (start, spawn, preset, steps) in routes().items(): print(f'{name}: from {start}, {len(steps)} steps')
     elif args.command in ('run', '_child'):

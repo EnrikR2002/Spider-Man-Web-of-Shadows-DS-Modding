@@ -33,6 +33,76 @@ class PlaytestTests(unittest.TestCase):
         p.w.write_json(self.candidate.with_suffix('.build.json'), {
             'output_rom_sha256': p.w.sha256(b'new rom'), 'release_version': '9.9.9', 'release_date': '2026-10-23'})
 
+    def test_qualified_hash_rejects_before_install_and_keeps_checkpoint(self):
+        self.rom.write_bytes(b'previous')
+        p.adopt(self.source, self.destination, self.store)
+        with patch.object(p, 'assert_closed'), patch.object(p.mod, 'main', return_value=0):
+            with self.assertRaisesRegex(ValueError, 'qualified SHA256'):
+                p.build(config=self.config, store=self.store, expected_sha256='0' * 64)
+        self.assertEqual(self.rom.read_bytes(), b'previous')
+        self.assertTrue(list(self.store.glob('before-build-*')))
+        self.assertFalse(self.history.exists())
+
+    def test_status_fresh_clone_and_changed_save(self):
+        import contextlib, io
+        with patch.object(p.mod, 'ROOT', self.root), patch.object(p.mod, 'DEFAULT_ROM', self.root/'missing.nds'):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                p.workspace_status(True, self.root/'missing.json', self.store)
+            self.assertIn('builds and labs unavailable', out.getvalue())
+            self.assertIn('Battery configuration or save unavailable', out.getvalue())
+            p.adopt(self.source, self.destination, self.store)
+            with patch.object(p, 'assert_closed'), patch.object(p.mod, 'main', return_value=0):
+                p.build(config=self.config, store=self.store)
+            self.destination.write_bytes(dsv(b'later save'))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                p.workspace_status(True, self.config, self.store)
+            self.assertIn('changed since publication (normal after play)', out.getvalue())
+
+    def test_raw_release_guard_allows_only_identical_protected_bytes(self):
+        with patch.object(p.w, 'PROJECT', self.root):
+            for relative in ('build/Spider-Man-WoS-modded.nds',
+                             'build/releases/hash/Spider-Man-WoS-modded.nds',
+                             'build/version-0.1.0-final/Versioned.nds'):
+                target = self.root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b'published')
+                p.w.guard_raw_release_output(target, b'published')
+                with self.assertRaisesRegex(ValueError, 'Protected publication artifact'):
+                    p.w.guard_raw_release_output(target, b'different')
+                self.assertEqual(target.read_bytes(), b'published')
+            p.w.guard_raw_release_output(self.root/'build/candidate/reproduction.nds', b'old release')
+
+    def test_status_exit_codes_and_quick_save_validation(self):
+        import contextlib, io
+        p.adopt(self.source, self.destination, self.store)
+        with patch.object(p.mod, 'ROOT', self.root), patch.object(p.mod, 'DEFAULT_ROM', self.root/'missing.nds'):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(p.workspace_status(False, self.config, self.store), 0)
+            self.assertIn('DSV v0 payload', out.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(p.workspace_status(True, self.config, self.store), 2)
+            self.rom.write_bytes(b'changed')
+            p.w.write_json(self.rom.with_suffix('.build.json'), {'output_rom_sha256': '0' * 64})
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(p.workspace_status(True, self.config, self.store), 1)
+
+    def test_raw_guard_allows_new_unpublished_version_directory(self):
+        with patch.object(p.w, 'PROJECT', self.root):
+            ledger = self.root/'reference/releases.json'
+            p.w.write_json(ledger, {'releases': [{'version': '1.0.0'}]})
+            new = self.root/'build/version-2.0.0-final/Versioned.nds'
+            new.parent.mkdir(parents=True)
+            new.write_bytes(b'candidate')
+            p.w.guard_raw_release_output(new, b'updated candidate')
+            old = self.root/'build/version-1.0.0-final/Versioned.nds'
+            old.parent.mkdir(parents=True)
+            old.write_bytes(b'published')
+            with self.assertRaisesRegex(ValueError, 'Protected publication artifact'):
+                p.w.guard_raw_release_output(old, b'changed')
+
     def test_config_and_adopt_restore_roundtrip_preserve_both_saves(self):
         self.assertEqual(p.current_save(self.config), self.destination)
         earlier = b'earlier stable save'

@@ -497,7 +497,11 @@ def main(argv=None):
             if args.command == 'build':
                 log['overlay_directory'] = Path(args.mods).as_posix()
                 log['output'] = Path(args.out).as_posix()
-                # Validate everything before publishing output; replace atomically.
+                # Preflight all outputs before writing any of them.
+                metadata = (json.dumps(log, indent=2, sort_keys=True) + '\n').encode('utf-8')
+                for target, data in ((output, result), (output.with_suffix('.Glob.bin'), new_glob),
+                                     (output.with_suffix('.build.json'), metadata)):
+                    w.guard_raw_release_output(target, data)
                 w.atomic_write(output, result, (rom_path,))
                 w.atomic_write(output.with_suffix('.Glob.bin'), new_glob, (rom_path,))
                 w.write_json(output.with_suffix('.build.json'), log)

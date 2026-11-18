@@ -62,6 +62,32 @@ def safe_output(path: Path, sources=()) -> Path:
     return resolved
 
 
+def guard_raw_release_output(path: Path, data: bytes) -> None:
+    """Preflight raw output against stable and retained release artifacts."""
+    dest = safe_output(path)
+    build = (PROJECT / 'build').resolve()
+    if not dest.is_relative_to(build):
+        return
+    parts = dest.relative_to(build).parts
+    stable = dest.parent == build and dest.name.casefold() in {
+        'spider-man-wos-modded.nds', 'spider-man-wos-modded.build.json',
+        'spider-man-wos-modded.glob.bin'}
+    retained = bool(parts) and parts[0].casefold() == 'releases' and dest.exists()
+    if parts and parts[0].casefold().startswith('version-') and parts[0].casefold().endswith('-final'):
+        history_path = PROJECT / 'reference/releases.json'
+        try:
+            history = json.loads(history_path.read_text(encoding='utf-8'))['releases']
+            versions = {str(row['version']).casefold() for row in history}
+        except (OSError, ValueError, KeyError, TypeError):
+            # Existing retained files must remain safe if the publication ledger is damaged.
+            retained = dest.exists()
+        else:
+            retained = parts[0][8:-6].casefold() in versions
+    if (stable or retained) and (not dest.is_file() or dest.read_bytes() != data):
+        raise ValueError(f'Protected publication artifact: {path}; use a new candidate destination')
+
+
+
 def atomic_write(path: Path, data: bytes, sources=()) -> None:
     dest = safe_output(path, sources)
     if dest.is_file() and dest.read_bytes() == data:
@@ -326,7 +352,9 @@ def main(argv=None) -> int:
             if args.sdat: replacements['sound_data.sdat'] = Path(args.sdat).read_bytes()
             if not replacements: raise ValueError('Provide --glob and/or --sdat')
             rom = Path(args.rom)
-            atomic_write(Path(args.out), rebuild_rom(rom.read_bytes(), replacements), (rom,))
+            result = rebuild_rom(rom.read_bytes(), replacements)
+            guard_raw_release_output(Path(args.out), result)
+            atomic_write(Path(args.out), result, (rom,))
         elif args.cmd == 'manifest':
             manifest = glob_manifest(Path(args.glob).read_bytes())
             dest = safe_output(Path(args.out), (Path(args.glob),)); dest.parent.mkdir(parents=True, exist_ok=True)

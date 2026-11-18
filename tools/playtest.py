@@ -8,8 +8,10 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import importlib.machinery
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -124,7 +126,9 @@ def adopt(source, destination, store=saves.STORE):
     return name, safety
 
 
-def build(mods='mods', config=CONFIG, store=saves.STORE):
+def build(mods='mods', config=CONFIG, store=saves.STORE, expected_sha256=None):
+    if expected_sha256 is not None and not re.fullmatch(r'[0-9a-fA-F]{64}', expected_sha256):
+        raise ValueError('Expected qualified SHA256 must be 64 hexadecimal characters')
     assert_closed()
     path = current_save(config)
     if path.exists(): inspect_save(path)
@@ -143,6 +147,8 @@ def build(mods='mods', config=CONFIG, store=saves.STORE):
     candidate_log = log_path.read_bytes()
     release_log = json.loads(candidate_log)
     digest = w.sha256(candidate)
+    if expected_sha256 is not None and digest != expected_sha256.lower():
+        raise ValueError(f'Candidate SHA256 {digest} differs from expected qualified SHA256 {expected_sha256}')
     if not isinstance(release_log, dict) or release_log.get('output_rom_sha256') != digest:
         raise ValueError('Candidate build metadata does not identify this ROM')
     version = release_log.get('release_version')
@@ -234,6 +240,131 @@ def list_snapshots(store=saves.STORE):
             print(f'{directory.name}: {metadata["size"]} bytes; {metadata["sha256"]}')
 
 
+def workspace_status(hash_files=False, config=None, store=None):
+    """Inspect local inputs; --hash returns 1 for mismatch, 2 for unavailable."""
+    from tools import release_info
+    config = CONFIG if config is None else Path(config)
+    store = saves.STORE if store is None else Path(store)
+    root = mod.ROOT
+    recipe = root / 'reference/gameplay_profile.json'
+    failures, unavailable = [], []
+    def read_json(path):
+        try:
+            obj = json.loads(path.read_text(encoding='utf-8'))
+            return obj if isinstance(obj, dict) else None
+        except (OSError, ValueError):
+            return None
+    def check(label, actual, expected):
+        if actual is None or expected is None:
+            unavailable.append(label)
+            print(f'{label}: unavailable')
+        elif actual != expected:
+            failures.append(label)
+            print(f'{label}: MISMATCH ({actual} != {expected})')
+        else:
+            print(f'{label}: matches ({actual})')
+    def digest(path):
+        return w.sha256(path.read_bytes()) if path.is_file() else None
+    metadata = read_json(ROM.with_suffix('.build.json')) or {}
+    active = read_json(recipe) or {}
+    history = read_json(root / 'reference/releases.json') or {}
+    rows = history.get('releases', [])
+    latest = rows[-1] if isinstance(rows, list) and rows and isinstance(rows[-1], dict) else {}
+    version = metadata.get('release_version')
+    profile = active.get('profile')
+    pin = release_info.PROFILE_INFO.get(profile, {})
+    print(f'Clean ROM: {mod.DEFAULT_ROM} ({"available" if mod.DEFAULT_ROM.is_file() else "missing; builds and labs unavailable"})')
+    print(f'Stable ROM: {ROM} ({"available" if ROM.is_file() else "missing"})')
+    libs = root / 'work/research-libs'
+    found = importlib.machinery.PathFinder.find_spec('keystone', [str(libs)]) or importlib.machinery.PathFinder.find_spec('keystone')
+    print('Keystone assembler: ' + ('available' if found else 'missing; assembler-dependent builds unavailable'))
+    for label, path in (('Emulator workspace', root / 'work/emulator'), ('Research libraries', libs),
+                        ('Documentation contract', root / 'reference/doc_contract.json'), ('Recipe', recipe)):
+        print(f'{label}: {path} ({"available" if path.exists() else "missing"})')
+    policy_ref = 'refs/remotes/origin/claude/zen-clarke-p0wo8j'
+    try:
+        probe = subprocess.run(['git', 'show-ref', '--verify', '--quiet', policy_ref],
+                               cwd=str(root), capture_output=True, timeout=15)
+        policy_state = 'available' if probe.returncode == 0 else 'missing' if probe.returncode == 1 else 'unavailable'
+    except (OSError, subprocess.SubprocessError):
+        policy_state = 'unavailable'
+    print(f'Primary policy ref: {policy_ref} ({policy_state})')
+    print(f'Selected profile: {profile or "unavailable"}; installed version: {version or "unavailable"}; latest publication: {latest.get("version", "unavailable")}')
+    if version and latest.get('version'):
+        print('Installed metadata versus publication: ' + ('matches' if version == latest['version'] and metadata.get('output_rom_sha256') == latest.get('rom_sha256') else 'MISMATCH'))
+    path = None
+    current = None
+    try:
+        data = json.loads(config.read_text(encoding='utf-8'))
+        path = current_save(config)
+        emulator = data.get('emulator')
+        print(f'Emulator: {emulator or "not configured"}' + ('' if emulator and Path(emulator).is_file() else ' (unavailable)'))
+        print(f'Battery: {path} ({"available" if path.is_file() else "missing"})')
+        if path.is_file():
+            parsed = inspect_save(path)
+            current = parsed.raw
+            print(f'{len(current)} bytes; SHA256 {w.sha256(current)}; DSV v0 payload {len(parsed.payload)} bytes')
+        else:
+            unavailable.append('battery save')
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f'Battery configuration or save unavailable/invalid: {exc}')
+        if path is not None and path.is_file(): failures.append('invalid battery save')
+        else: unavailable.append('battery configuration or save')
+    if not hash_files:
+        print('Use status --hash for integrity comparisons.')
+        return 1 if failures else 0
+    check('Clean ROM baseline', digest(mod.DEFAULT_ROM), mod.CLEAN_SHA256)
+    stable_sha = digest(ROM)
+    check('Stable ROM versus metadata', stable_sha, metadata.get('output_rom_sha256'))
+    check('Stable ROM versus latest publication', stable_sha, latest.get('rom_sha256'))
+    check('Installed version versus latest publication', version, latest.get('version'))
+    check('Selected profile version versus installed', active.get('release_version'), version)
+    check('Stable ROM versus selected profile pin', stable_sha, pin.get('rom_sha256'))
+    if version:
+        canonical = root / 'build' / f'version-{version}-final'
+        canonical_sha = digest(canonical / 'Versioned.nds')
+        sidecar = read_json(canonical / 'Versioned.build.json') or {}
+        check('Canonical ROM versus stable', canonical_sha, stable_sha)
+        check('Canonical sidecar versus canonical ROM', sidecar.get('output_rom_sha256'), canonical_sha)
+        check('Canonical sidecar version', sidecar.get('release_version'), version)
+        check('Active versus canonical recipe', digest(recipe), digest(canonical / 'gameplay_profile.json'))
+    else:
+        unavailable.append('canonical release')
+    required = active.get('required_overlays')
+    if not isinstance(required, dict) or not required:
+        unavailable.append('recipe overlay hashes')
+        print('Overlay hashes: unavailable; recipe missing or invalid')
+    else:
+        bad = []
+        for name, expected in required.items():
+            try:
+                w.safe_name(name)
+                if digest(root / 'mods' / name) != expected: bad.append(name)
+            except (OSError, ValueError, TypeError): bad.append(str(name))
+        if bad: failures.append('overlays')
+        print(f'Overlay hashes: {len(required)-len(bad)}/{len(required)} match' + (f'; missing or changed: {", ".join(bad)}' if bad else ''))
+    receipt = read_json(RELEASES / (stable_sha or '') / 'release.json') or {}
+    check('Release receipt ROM', receipt.get('rom_sha256'), stable_sha)
+    check('Release receipt version', receipt.get('version'), version)
+    checkpoint = receipt.get('battery_checkpoint')
+    if checkpoint:
+        try:
+            _, saved = saves.load_snapshot(checkpoint, store)
+            Dsv.parse(saved)
+            check('Publication checkpoint versus receipt', w.sha256(saved), receipt.get('battery_sha256'))
+            if current is not None:
+                print('Current battery: ' + ('matches checkpoint' if current == saved else 'changed since publication (normal after play)'))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            failures.append('checkpoint')
+            print(f'Publication checkpoint invalid or missing: {exc}')
+    else:
+        unavailable.append('publication checkpoint')
+        print('Publication checkpoint: unavailable')
+    if failures: print('Verification mismatches: ' + ', '.join(failures))
+    if unavailable: print('Verification unavailable: ' + ', '.join(unavailable))
+    return 1 if failures else 2 if unavailable else 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -244,11 +375,13 @@ def main(argv=None):
     p.add_argument('save')
     p = commands.add_parser('build', help='Back up progress and rebuild the same ROM')
     p.add_argument('--mods', default='mods')
+    p.add_argument('--expected-qualified-sha256', help='Require this qualified candidate SHA256 before installation')
     for command in ('checkpoint', 'restore'):
         p = commands.add_parser(command)
         p.add_argument('name')
     commands.add_parser('list')
-    commands.add_parser('status')
+    p = commands.add_parser('status', help='Inspect workspace without modifying files')
+    p.add_argument('--hash', action='store_true', help='Hash and compare release, recipe, overlays and battery checkpoint')
     p = commands.add_parser('launch')
     p.add_argument('--preset', choices=LAUNCH_PRESETS, default='current')
     args = parser.parse_args(argv)
@@ -258,11 +391,13 @@ def main(argv=None):
         if args.command == 'configure':
             print(f'Stable battery save: {configure(args.battery_dir, emulator=args.emulator)}')
         elif args.command == 'build':
-            return build(args.mods)
+            return build(args.mods, expected_sha256=args.expected_qualified_sha256)
         elif args.command == 'list':
             list_snapshots()
         elif args.command == 'launch':
             return launch(preset=args.preset)
+        elif args.command == 'status':
+            return workspace_status(hash_files=args.hash)
         else:
             path = current_save()
             if args.command == 'adopt':
@@ -280,13 +415,6 @@ def main(argv=None):
                 print(f'Restored/verified {args.name}. Open {ROM} and choose Continue.')
                 if safety:
                     print(f'Previous progress retained as {safety}')
-            else:
-                print(f'ROM: {ROM}\nSave: {path}')
-                if path.exists():
-                    parsed = inspect_save(path)
-                    print(f'{len(parsed.raw)} bytes; SHA256 {w.sha256(parsed.raw)}; DSV v0 payload {len(parsed.payload)} bytes')
-                else:
-                    print('No battery save at the stable filename yet.')
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 1
