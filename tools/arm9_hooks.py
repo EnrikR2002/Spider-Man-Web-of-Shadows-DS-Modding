@@ -140,17 +140,35 @@ def census(clean: bytes, releases: list[tuple[str, str, bytes]]) -> dict:
         sites=rows)
 
 
-def release_roms() -> list[tuple[str, str, Path]]:
-    """(version, CHANGES title, ROM path) for every profile whose ROM is retained, oldest first."""
-    from tools import release_info
-    titles = dict(re.findall(r'^## v(\d+\.\d+\.\d+) - \S+ - (.+)$', (ROOT / 'docs/CHANGES.md').read_text(encoding='utf-8'), re.M))
-    rows = []
-    for info in release_info.PROFILE_INFO.values():
-        version = info['version']
-        paths = [ROOT / f'build/version-{version}-final/Versioned.nds', ROOT / f'build/version-{version}/Versioned.nds',
-                 ROOT / f'build/releases/{info.get("rom_sha256")}/Spider-Man-WoS-modded.nds']
-        path = next((p for p in paths if p.is_file()), None)
-        if path: rows.append((version, titles.get(version, ''), path))
+def sha256(path: Path) -> str:
+    """Hash the entire cartridge, not merely its ARM9."""
+    with path.open('rb') as stream:
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+        return digest.hexdigest()
+
+
+def release_roms(root=ROOT) -> list[tuple[str, str, Path]]:
+    """Resolve every publication by its recorded whole-ROM hash; reject gaps."""
+    titles = dict(re.findall(r'^## v(\d+\.\d+\.\d+) - \S+ - (.+)$',
+                             (root / 'docs/CHANGES.md').read_text(encoding='utf-8'), re.M))
+    publications = json.loads((root / 'reference/releases.json').read_text(encoding='utf-8'))['releases']
+    if not publications:
+        raise ValueError('Publication history is empty')
+    rows, missing = [], []
+    for publication in publications:
+        version, digest = publication['version'], publication['rom_sha256'].lower()
+        paths = [root / f'build/version-{version}-final/Versioned.nds',
+                 root / f'build/version-{version}/Versioned.nds',
+                 root / f'build/releases/{digest}/Spider-Man-WoS-modded.nds']
+        path = next ( (p for p in paths if p.is_file() and sha256(p) == digest), None)
+        if path is None:
+            missing.append(version)
+        else:
+            rows.append((version, titles.get(version, ''), path))
+    if missing:
+        raise ValueError('Missing matching published ROMs: ' + ', '.join(missing))
     return rows
 
 
@@ -165,12 +183,24 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', type=Path, default=CATALOG)
     args = parser.parse_args(argv)
-    roms = release_roms()
-    releases = [(version, label, arm9_of(path)) for version, label, path in roms]
-    if hashlib.sha256(releases[-1][2]).digest() != hashlib.sha256(arm9_of(STABLE)).digest():
+    try:
+        roms = release_roms()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    publications = json.loads((ROOT / 'reference/releases.json').read_text(encoding='utf-8'))['releases']
+    releases = []
+    for (version, label, path), publication in zip(roms, publications):
+        image = path.read_bytes()
+        if hashlib.sha256(image).hexdigest() != publication['rom_sha256'].lower():
+            raise SystemExit(f'{path} changed while reading')
+        offset, size = struct.unpack_from('<I', image, 0x20)[0], struct.unpack_from('<I', image, 0x2c)[0]
+        releases.append((version, label, image[offset:offset + size]))
+    if sha256(roms[-1][2]) != sha256(STABLE):
         raise SystemExit(f'{roms[-1][2]} is not the stable ROM: build or retain the published release first')
     data = census(clean_arm9(), releases)
-    args.out.write_text(dumps(data), encoding='utf-8', newline='\n')
+    temp = args.out.with_name(args.out.name + '.tmp')
+    temp.write_text(dumps(data), encoding='utf-8', newline='\n')
+    temp.replace(args.out)
     print(f'{len(data["sites"])} changed native sites over {len(releases)} releases -> {args.out}')
 
 

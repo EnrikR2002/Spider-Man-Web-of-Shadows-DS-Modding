@@ -1,6 +1,9 @@
 """RTTI recovery, hook census and the engine lookup agree with synthetic images and the catalogs."""
 import hashlib
 import struct
+import json
+import tempfile
+from pathlib import Path
 import unittest
 
 from tools import arm9_hooks, arm9_rtti, engine_map
@@ -113,6 +116,29 @@ class HookTests(unittest.TestCase):
         self.assertNotIn('target', params)                       # autoload bookkeeping, not a hook
         restored = arm9_hooks.census(clean, [('1.0', 'First', modded), ('1.1', 'Undo', clean)])
         self.assertEqual(restored['sites'], [])
+
+    def test_publication_hash_selects_rollback_and_reports_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'docs').mkdir(); (root / 'reference').mkdir()
+            (root / 'docs/CHANGES.md').write_text('## v1.0.0 - 2026-01-01 - Test\n')
+            digest = hashlib.sha256(b'published').hexdigest()
+            (root / 'reference/releases.json').write_text(json.dumps({'releases': [
+                {'version': '1.0.0', 'rom_sha256': digest}]}))
+            final = root / 'build/version-1.0.0-final/Versioned.nds'
+            final.parent.mkdir(parents=True); final.write_bytes(b'wrong')
+            rollback = root / f'build/releases/{digest}/Spider-Man-WoS-modded.nds'
+            rollback.parent.mkdir(parents=True); rollback.write_bytes(b'published')
+            self.assertEqual(arm9_hooks.release_roms(root)[0][2], rollback)
+            rollback.unlink()
+            with self.assertRaisesRegex(ValueError, '1.0.0'):
+                arm9_hooks.release_roms(root)
+
+    def test_catalog_retains_verified_historical_publications(self):
+        hooks = engine_map.load('hooks')
+        self.assertTrue({'0.16.1', '0.16.3'} <= {r[0] for r in hooks['releases']})
+        site = next(s for s in hooks['sites'] if s['address'] == '0x02069980')
+        self.assertIn(['0.16.3', 'ea03bfe3'], site['history'])
 
     def test_catalog_describes_stable_rom(self):
         stable = hashlib.sha256(arm9_hooks.arm9_of(arm9_hooks.STABLE)).hexdigest()

@@ -13,6 +13,16 @@ import sys
 
 TOOLS = Path(__file__).resolve().parent
 
+# Search hints are printed only for an explicit query; the default listing stays unchanged.
+HINTS = {
+    'publish': 'playtest.py build --expected-qualified-sha256 - publish qualified build; docs/DEVELOPMENT.md#release-and-handoff',
+    'environment': 'playtest.py status - workspace status; docs/DEVELOPMENT.md#know-your-environment',
+    'copied save': 'owned_player_lab.py measure - copied-save fixture; docs/DEVELOPMENT.md#run-focused-qualification',
+    'door qualification': 'midnight_walk.py all --qualify --rom - real-input doors; docs/DEVELOPMENT.md#run-focused-qualification',
+    'isolated': 'run_tests.py --isolated --evidence work/tests.json; docs/DEVELOPMENT.md#know-your-environment',
+}
+
+
 
 def summaries(folder=TOOLS):
     """Map module stem -> first docstring line (empty when absent)."""
@@ -55,6 +65,8 @@ def render(query='', folder=TOOLS):
         for member in shown:
             indent = '  ' if len(members) > 1 else ''
             lines.append(f'{indent}{member}.py - {docs[member] or "(no docstring)"}')
+    if query and folder == TOOLS:
+        lines.extend(hint for key, hint in HINTS.items() if query.casefold() in key)
     return '\n'.join(line for line in lines if line)
 
 

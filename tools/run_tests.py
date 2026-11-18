@@ -11,6 +11,14 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import hashlib
+import json
+import re
+import subprocess
+import time
+import os
+import threading
+import tempfile
 from pathlib import Path
 import sys
 import unittest
@@ -85,14 +93,132 @@ def run(names=(), *, strict=None, verbosity=1, stream=None):
     return runner.run(suite)
 
 
+def digest_file(path):
+    """Hash a file in bounded chunks, including on Python 3.10."""
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def isolated(names=(), *, timeout=1200, evidence, rom=None):
+    """Run named or discovered modules in fresh strict processes with private evidence."""
+    if timeout <= 0:
+        raise ValueError('timeout must be positive')
+    evidence = Path(evidence).resolve()
+    allowed = [ROOT / 'work', ROOT / 'build']
+    if not any(evidence.is_relative_to(p.resolve()) for p in allowed):
+        raise ValueError('evidence must be under work/ or build/')
+    # Release trees and other pre-existing outputs are never report destinations.
+    if evidence.exists() or any(part.lower().startswith(('release', 'version-'))
+                                for part in evidence.relative_to(ROOT).parts):
+        raise ValueError('evidence destination exists or is a protected release path')
+    entries = list(names) if names else [f'tests.{p.stem}' for p in sorted((ROOT / 'tests').glob('test_*.py'))]
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=ROOT, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, check=True).stdout
+    diff = git('diff', '--binary', 'HEAD')
+    status = git('status', '--porcelain', '--untracked-files=all')
+    untracked = git('ls-files', '--others', '--exclude-standard', '-z').split(b'\0')
+    untracked_hash = hashlib.sha256()
+    for raw in sorted(filter(None, untracked)):
+        path = ROOT / os.fsdecode(raw)
+        if path.is_file():
+            untracked_hash.update(raw + b'\0' + digest_file(path).encode() + b'\0')
+    report = {'schema_version': 1, 'mode': 'isolated-strict', 'status': 'running',
+              'source_revision': git('rev-parse', 'HEAD').decode().strip(),
+              'source_diff_sha256': hashlib.sha256(diff).hexdigest(),
+              'source_status_sha256': hashlib.sha256(status).hexdigest(),
+              'untracked_content_sha256': untracked_hash.hexdigest(),
+              'source_dirty': bool(status), 'timeout_seconds': timeout, 'results': []}
+    if rom is not None:
+        report['rom_sha256_context'] = digest_file(rom)
+    logs = evidence.with_name(evidence.name + '.logs')
+    temp = evidence.with_name(evidence.name + '.tmp')
+    if logs.exists() or temp.exists():
+        raise ValueError('evidence sidecar already exists')
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / 'work').mkdir(parents=True, exist_ok=True)
+    # Exclusive reservation prevents overwriting a prior receipt.
+    with evidence.open('x', encoding='utf-8') as stream:
+        json.dump(report, stream, indent=2)
+    logs.mkdir(exist_ok=False)
+    def save():
+        with temp.open('x', encoding='utf-8') as stream:
+            json.dump(report, stream, indent=2)
+            stream.write('\n')
+        temp.replace(evidence)
+    try:
+        for index, name in enumerate(entries):
+            started = time.monotonic()
+            log = logs / f'{index:04d}.log'
+            child_dir = tempfile.TemporaryDirectory(prefix='isolated-child-', dir=ROOT / 'work')
+            result_file = Path(child_dir.name) / 'result.json'
+            with log.open('wb') as stream:
+                proc = subprocess.Popen([sys.executable, str(ROOT / 'tools/run_tests.py'),
+                                         '--strict', '--_result', str(result_file), name],
+                                        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                def drain():
+                    remaining = 1024 * 1024
+                    for chunk in iter(lambda: proc.stdout.read(65536), b''):
+                        if remaining:
+                            stream.write(chunk[:remaining])
+                            remaining -= min(remaining, len(chunk))
+                reader = threading.Thread(target=drain, daemon=True)
+                reader.start()
+                try:
+                    code, timed_out = proc.wait(timeout=timeout), False
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                    code, timed_out = None, True
+                reader.join(timeout=5)
+            counts = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
+            child_dir.cleanup()
+            row = {'entry': name, 'tests': counts.get('tests', 0), 'skips': counts.get('skips', 0),
+                   'failures': counts.get('failures', 0), 'errors': counts.get('errors', 0),
+                   'exit_code': code, 'timed_out': timed_out, 'log': str(log.relative_to(ROOT)),
+                   'elapsed_seconds': round(time.monotonic() - started, 2),
+                   'passed': code == 0 and counts.get('tests', 0) > 0 and not timed_out}
+            report['results'].append(row)
+            save()
+            print(f"{name}: {'PASS' if row['passed'] else 'FAIL'} ({row['tests']} tests, {row['skips']} skips)", flush=True)
+        report['status'] = 'complete'
+    finally:
+        report['tests'] = sum(r['tests'] for r in report['results'])
+        report['skips'] = sum(r['skips'] for r in report['results'])
+        report['passed'] = report['status'] == 'complete' and bool(entries) and all(r['passed'] for r in report['results'])
+        save()
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('names', nargs='*', help='Optional test names, e.g. tests.test_doc_archive')
     parser.add_argument('--strict', action='store_true', help='Count missing private inputs as errors')
     parser.add_argument('-v', '--verbose', action='store_true')
+    parser.add_argument('--isolated', action='store_true', help='Run each named or discovered module in a fresh strict process')
+    parser.add_argument('--timeout', type=float, default=1200, help='Per-entry timeout in seconds (isolated mode)')
+    parser.add_argument('--evidence', type=Path, help='JSON evidence output (required in isolated mode)')
+    parser.add_argument('--rom', type=Path, help='Optional ROM digest as context, not test coverage')
+    parser.add_argument('--_result', type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.isolated:
+        if not args.evidence: parser.error('--isolated requires --evidence')
+        if args.timeout <= 0: parser.error('--timeout must be positive')
+        return 0 if isolated(args.names, timeout=args.timeout, evidence=args.evidence, rom=args.rom)['passed'] else 1
+    if args.evidence or args.rom: parser.error('--evidence and --rom require --isolated')
     result = run(args.names, strict=True if args.strict else None, verbosity=2 if args.verbose else 1)
+    if args._result:
+        result_path = args._result.resolve()
+        if (result_path.name != 'result.json' or not result_path.parent.name.startswith('isolated-child-')
+                or result_path.parent.parent != (ROOT / 'work').resolve()):
+            parser.error('invalid isolated child result path')
+        with result_path.open('x', encoding='utf-8') as stream:
+            json.dump({'tests': result.testsRun, 'skips': len(result.skipped),
+                       'failures': len(result.failures), 'errors': len(result.errors)}, stream)
     if result.private:
         detail = ', '.join(f'{count} {reason}' for reason, count in sorted(result.private.items()))
         print(f'Private inputs missing (counted as skips): {detail}. '

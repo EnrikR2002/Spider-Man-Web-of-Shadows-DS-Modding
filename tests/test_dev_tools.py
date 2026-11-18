@@ -61,6 +61,12 @@ class ToolIndexTests(unittest.TestCase):
     def test_every_tool_has_a_docstring_summary(self):
         self.assertEqual([name for name, doc in tool_index.summaries().items() if not doc], [])
 
+    def test_workflow_hints_are_discoverable(self):
+        for query, expected in [('publish', 'playtest.py'), ('environment', '#know-your-environment'),
+                                ('copied save', 'owned_player_lab.py'), ('door qualification', 'midnight_walk.py'),
+                                ('isolated', 'run_tests.py')]:
+            self.assertIn(expected, tool_index.render(query))
+
     def test_filter_matches_purpose(self):
         self.assertIn('doc_archive.py', tool_index.render('archive'))
 
