@@ -386,6 +386,11 @@ PROFILE_INFO['tasm-v0.43.0'] = {
     'rom_sha256':'032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac',
     'arm9_sha256':'9c4ee76d69cae82de75bbad579c8c01ab9cfe964895c769c7cd45dc544e40ee1',
 }
+PROFILE_INFO['tasm-v0.44.0'] = {
+    **{key: value for key, value in PROFILE_INFO['tasm-v0.43.0'].items()
+       if key not in ('rom_sha256', 'arm9_sha256')},
+    'version':'0.44.0', 'date':'2026-11-17', 'rundown':True, 'arm9_sha256':None,
+}
 PROFILES = tuple(PROFILE_INFO)
 HISTORY = Path(__file__).resolve().parents[1] / 'reference/releases.json'
 

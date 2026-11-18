@@ -21,6 +21,7 @@ objective/build and next action: [TASKS](TASKS.md).
 | Rooms/collision/doors/maps | [Room compiler](#room-compiler-v0120), [collision tree](#room-collision-tree-2026-10-11), [native doors](#native-doors-spawns-and-game-variables) | [Minimap screens](#minimap-screens-and-area-room-lists-v070) |
 | Player kit and native combat | [Player state machine and Red kit hooks](#player-state-machine-and-red-kit-hooks-v020), [animation authoring](#kit-animation-authoring) | Later named kit sections describe extensions; use the current release recipe |
 | Hunter revision-3 X input, Web Yank, Black shop row and heavy approach | [Web Yank](#hunter-revision-3-web-yank-v0340), [input correction](#transitions-states-and-inputs) | Earlier Hunter's Return/Talon Lift remain baseline mechanics until their revision-3 slices qualify |
+| Power Dash contact and grounded dash follow-ups | [Rundown](#rundown-power-dash-research) | [Hit pipeline](#hit-pipeline-v040-runtime-probed) |
 | Airborne Reel In and native landing/reaction ownership | [Reel In](#airborne-reel-in-v036-research) | [Pure pull](#pure-pull-input-and-catch-effects-v0342-research), [kit extension](#kit-extension-contract) |
 | Hammer Slam landing, Ground Rebound and Freefall | [Freefall](#freefall-hammer-slam-research) | [Hit pipeline](#hit-pipeline-v040-runtime-probed), [Kit animation authoring](#kit-animation-authoring) |
 | Native Super Charge and Talon Pounce | [Talon Pounce](#talon-pounce-and-native-super-charge) | [Boarding](#boarding-v038-research), [Hit pipeline](#hit-pipeline-v040-runtime-probed) |
@@ -2606,6 +2607,30 @@ into a back hop), `web_whip` (57, 17: uncoil into a backhand lash at samples
 arm at 4 and 9), `web_slam` (59, 19: overhead two-handed slam at 4-5; the
 native action carries him about 12 units forward). In-game sheets:
 `work/kit/web5-c.png`, `web5-d.png`.
+
+### Rundown Power Dash research
+
+**Parent v0.43.0 (2026-11-17, high confidence for the observed route).**
+The ground Power Dash entry at `0x020B67C4`–`0x020B6818` consumes A command 5,
+clears controller `+0x64` bit `0x1000`, and returns state 2. At `0x020B6C08`,
+states 2/3 use that bit to enter impact state 44. In the real-input parent
+trace, `0x1000` first appears at frame 86. The enemy loses HP at frame 90 in
+state 44/action 23, when the contact-credit bit `0x400` is also set. The
+collision bit alone cannot establish an accepted enemy hit. The owned second
+A invokes the existing Hunter's Return path through `0x020B4DA0`, whose
+v0.43.0 branch target is `0x0216FC20`. The unowned control returns to ordinary
+dash states with no Hunter activation. Evidence is in
+`build/boot-tests/Spider-Man-WoS-modded-032b1720/rundown-parent-regular/observations.json`
+and its unowned control.
+
+An instrumented copy of v0.43.0 confirms that the normal dash impact reaches
+the native receiver return at `0x0207862C` with result 4, kind `0x1D` and the
+player in state 44/action 23. In that fixture the native damage argument is
+`0x2A00` and victim HP falls from 32768 to 22016. Scope any Rundown credit to
+the accepted Power Dash impact, including its native attacker and action.
+The exploratory Rundown candidate `dba7b730` also observes result 4 for a
+non-enemy dash contact in a wall control with unchanged enemy HP. The
+accepted result alone therefore does not identify a hostile victim.
 
 ### Hunter revision-3 Web Yank (v0.34.0)
 

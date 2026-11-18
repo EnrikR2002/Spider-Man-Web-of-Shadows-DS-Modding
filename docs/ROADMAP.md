@@ -17,7 +17,7 @@ says go; record every verdict in the [feedback log](#player-feedback-log).
 
 | # | Item | Status | Next step |
 |---|---|---|---|
-| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) replaces Talon Pounce in the v0.43.0 player trial | Get the player's verdict on the replacement |
+| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Rundown candidate lands both light follow-ups. [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) awaits the v0.43.0 player verdict | Qualify Rundown's heavy stop and presentation |
 | 2 | Taller 2099, scarlet webs, Hunter's Return and Talon Lift; retained Vortex/Conductor/Vitality | Shipped, agent-tested | Player plays and gives a verdict |
 | 3 | [Midnight Line](#midnight-line) full-route verdict | Shipped, agent-tested | Player replays the full route |
 | 4 | [Crane Row](#crane-row) full vertical route | Shipped, agent-tested | Player replays the full route |
@@ -464,7 +464,8 @@ Engine facts to reuse, all in TECHNICAL:
 - Bought rows survive save and fresh Continue on a copied latest battery.
 - Native-scale, normal-speed footage goes to the player before the next slice.
 
-**Build order**, one published slice at a time with a player verdict between:
+**Build order**, one published slice at a time. On 2026-11-17 the player
+approved starting Rundown while the Relentless Pursuit verdict remains open.
 
 1. **Pipeline proof:** Web Yank alone (ground Down+A, web lines, Black-only clip
    routing, heavy rule, one new shop row).
@@ -682,6 +683,7 @@ Newest first. Record each new verdict here the day it is given.
 
 | Date / build | Player said | What it decided |
 |---|---|---|
+| 2026-11-17, v0.43.0 | Will test Relentless Pursuit later. Start Rundown now. | Rundown is the next 2099 slice. Pursuit feedback remains open. |
 | 2026-11-17, v0.42.0 | Implement the next 2099 skill, replacing Talon Pounce. | Relentless Pursuit is available in v0.43.0 for the player trial. The verdict is open. |
 | 2026-11-13, v0.42.0 | Agreed to try the ground evade follow-up and asked for a docs handoff before implementation. | Trial the one-dodge ground string follow-up in the same slot. Implement it in a new session. |
 | 2026-11-12, v0.42.0 | Most changes are good. A is faster and chains better than Talon Pounce, which feels slow, clunky and one-off. Holding Y slightly too long interrupts normal ground strings. | Player rejected Talon Pounce and preferred exploring a ground evade follow-up. |

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "feature": "Rundown",
+  "status": "candidate qualification in progress",
+  "version": "0.44.0",
+  "parent_version": "0.43.0",
+  "parent_rom_sha256": "032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac",
+  "ownership": {"event": 329, "bit": 20},
+  "reviewed_candidate": {
+    "path": "build/rundown-final-3b26102a/Versioned.nds",
+    "rom_sha256": "9c85be0e2e35027c2c1241bb577f847747db97a2cc403811d880e7a7a7240df4",
+    "arm9_sha256": "e2ab5744509bf5c4e308d1b39204ef5540a2a58cad63b26a2679e23b86eb3270"
+  },
+  "latest_candidate": {
+    "path": "build/rundown-final-25ae41f9/Versioned.nds",
+    "rom_sha256": "badc31cef210b36698bf72883fdd098c59281f3170a315617fa9cb8d3acc9a22",
+    "arm9_sha256": "59476cc19dbea75d598ee79a21868e3ff3acf61bc675627fd0812356158fc97e",
+    "runtime_sha256": "25ae41f9fc5a2bdb725d1952f89b44b06784bd4b97697ec3823014b2675d6325",
+    "change": "Allow the bounded native ARM9 DTCM range for copied contact records. This candidate requires the Conductor control and renewed light regression."
+  },
+  "controls": {
+    "two_light_links": {
+      "hp_q12": [32768, 22016, 11264, 512],
+      "evidence": "work/rundown-candidate/rundown-9c85be0e-dynamic/result.json",
+      "limit": "Native state sequence and HP loss observed. The original dispatcher record does not establish the kind in the private receiver copy."
+    },
+    "unowned_dash": {
+      "evidence": "work/rundown-candidate/unowned-9c85be0e/result.json",
+      "limit": "Native dash states observed with the owned path absent. The parent lab does not sample Rundown state."
+    },
+    "boarding_regression": {
+      "evidence": "work/rundown-candidate/boarding-conductor-9c85be0e/result.json",
+      "observed": "Native Conductor hit, ownership gate and R cleanup."
+    },
+    "conductor_heavy_stop": {
+      "evidence": "work/rundown-candidate/conductor-dash-9c85be0e/result.json",
+      "hp_q12": [571692, 560940, 550188, 539436],
+      "observed": "Two follow-up links hit the Conductor, but the heavy marker stayed clear and horizontal velocity did not stop."
+    }
+  },
+  "open": [
+    "Observe the actual kind and stop on the heavy receiver, and verify final light knockdown.",
+    "Native MiniBoss actors are outside the base target registry. Scope expansion needs an independently checked recent weak identity and per-class HP fields.",
+    "Review private authored motion and mixed audio at normal speed.",
+    "Qualify the final composition and compare clean-build hashes before publication."
+  ]
+}

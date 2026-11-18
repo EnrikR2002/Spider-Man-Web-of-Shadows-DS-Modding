@@ -5,28 +5,26 @@ workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
 
-Trial [Relentless Pursuit](ROADMAP.md#relentless-pursuit-ground-evade-follow-up),
-Miguel's ground evade follow-up, in the existing 225 XP Super Charge slot.
-The player rejected v0.42.0's Talon Pounce because A was faster, chained
-better and avoided accidental charging in ground strings. Requested on
-2026-11-17 and implemented for the v0.43.0 player trial.
+Implement Rundown, the first 2099 ground-combat slice in the
+[Hunter build order](ROADMAP.md#implementation-guide). The player authorized
+starting it while the v0.43.0 Relentless Pursuit trial remains open. Rundown
+uses the existing Webbed Fury purchase and extends a landed Power Dash with
+up to two grounded A follow-ups.
 
-Candidate `build/pursuit-final-candidate/Versioned.nds`, SHA256
-`032b1720b6a2fc857781045592d50d03ff6aacc92de827b6f3f2149834bf8fac`,
-matches the clean composition rebuild. Receipt:
-`reference/relentless_pursuit.json`. All 843 strict tests pass across 112
-isolated modules, with no skips. All 20 recorded gameplay cases pass.
-Real-input early/late buffering, Enhanced cartwheel, second target, terminal
-and pause-branch nodes, Drill Kick, expiry, whiff/protected/preheld/second-R
-controls pass. The captured enemy attacks during the dodge after setup ends,
-and the next strike deals HP damage. Fresh Continue preserves current ownership,
-XP, HP and room. Actual 634-byte battery SHA256 starts `33a0c78d` and is unchanged.
+The private v0.44.0 candidate `build/rundown-final-3b26102a/Versioned.nds`
+(`9c85be0e`) landed both follow-ups on the same light enemy. An earlier
+candidate (`aad760e5`) also cleared its state through native R evade during
+the linked sprint. On `9c85be0e`, the Conductor took both follow-ups with no
+heavy stop marker. `build/rundown-final-25ae41f9/Versioned.nds` (`badc31ce`)
+adds a bounded DTCM guard for native nested contact records. See
+`reference/rundown.json` for evidence and limits.
 
-Independent code review found no blocking defect; apply-time ARM9 scope guards
-were added. Luna could not play the MP4 and did not assign look/feel scores.
-Normal-rate footage: `work/pursuit-video/pursuit-early.mp4`. A second captured
-target run misses; its separate uncaptured passing run is identified in the
-receipt. Player feel and audio remain open.
+Relentless Pursuit v0.43.0 matched its clean rebuild. All 843 strict tests and
+20 recorded gameplay cases passed, including early/late buffering, Enhanced
+cartwheel, Drill Kick and fresh Continue. Details, the separate second-target
+results and review limits are in `reference/relentless_pursuit.json`.
+Normal-rate footage: `work/pursuit-video/pursuit-early.mp4`.
+Player feel and audio remain open.
 
 **Engine map (2026-11-14, no game change).** `python tools/engine_map.py`
 answers what an engine address, class, state, action, ability bit or
@@ -80,6 +78,13 @@ Read the actual battery afresh before the next lab or release.
 
 ## Blockers and next exact action
 
+Rundown next action: repeat the Conductor dash fixture from
+`reference/rundown.json` on `build/rundown-final-25ae41f9/Versioned.nds`.
+Observe the receiver kind, one linked stagger and native velocity
+stopping. Then check light reactions, whiff/prop, ownership, interruption,
+traversal and Pursuit, review motion and mixed audio, and compare a clean
+composition against the final candidate before publication.
+
 Hurt and death fixtures clear Pursuit. In the native room return, the token
 clears on the new player's controller updates before any ground attack.
 Native Web Yank/Talon Lift/air Y and Conductor Boarding/R controls pass; the
@@ -87,10 +92,10 @@ MiniBoss fixture failed to repack an occupied NitroFS gap before gameplay.
 The generic buy/refund fixture cannot refund bit25 while dependent bit26 is
 owned; parent/candidate fresh Continue instead confirms existing purchases.
 
-Player trial: launch `Play Spider-Man.cmd`, Continue in Black, and try landed
-Y → Y → R → tap Y against counters. Check responsiveness, spacing and whether
-the next strike is worth using in normal fights. Record the verdict in ROADMAP
-before choosing the next slice. Quick Charge's new role is deferred.
+Pending Pursuit player trial: launch `Play Spider-Man.cmd`, Continue in Black,
+and try landed Y → Y → R → tap Y against counters. Check responsiveness,
+spacing and whether the next strike is worth using in normal fights. The
+player plans to test later. Quick Charge's new role is deferred.
 
 For the Crane Row study, review Ballast's motion and mixed audio before expanding
 to Maw and Spore: neither available reviewer can play or hear the clip, so the
