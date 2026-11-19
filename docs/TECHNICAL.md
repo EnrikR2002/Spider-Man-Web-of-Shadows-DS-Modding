@@ -2672,6 +2672,15 @@ used `0x1D` then `0x1F`. The Conductor link used `0x04`. These observations
 apply to those receivers. The unmodified dispatcher record still holds its
 original kind. See `reference/rundown.json` for both traces.
 
+**Repeat observation, 2026-11-19 (high confidence for this Conductor
+fixture).** The tracked lab regenerated the `4c41c634` observer from
+v0.44.0. The boot report for the separate room-entry fixture identifies
+`0ce10578`. At frame 812 the same Conductor lost HP (590916 to 580164 Q12)
+on link one. The observer read kind 4, the stagger marker was set, and the
+player's horizontal velocity stayed zero through frame 847. Recovery exited
+to native state 2 at frame 848. A valid end to the stop can therefore lead
+directly into movement. See the [tooling receipt](../reference/tooling_qualification_20261119.json).
+
 ### Hunter revision-3 Web Yank (v0.34.0)
 
 2026-10-23, published candidate C over exact v0.33.1. High confidence from

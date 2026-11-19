@@ -1,17 +1,9 @@
 # Current work and handoff
 
-Updated 2026-11-18 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
+Updated 2026-11-19 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
 workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
-
-Finish qualification of the research-tooling changes. A clean composition to
-a fresh private directory reproduced the installed v0.44.0 ROM, ARM9, and
-boot and Options labels in 481 seconds. See
-`work/audit-compose-20261118-unique.json`. The final shared-writer changes
-passed focused temporary-destination checks. The hook census now covers all
-63 publication hashes. The fixture report records separate source, instrumented
-and actual emulator ROM hashes.
 
 The next player trial is Rundown in the existing Black Webbed Fury purchase.
 It extends a landed Power Dash with two grounded A follow-ups. The second
@@ -32,26 +24,23 @@ recipe are under `build/version-0.44.0-final`. The actual 634-byte DSV matched
 its validated checkpoint byte for byte.
 Read the actual battery afresh before the next lab or release.
 
+The tooling qualification at `c64e265` passed all 877 strict tests across
+117 isolated modules with zero skips. A private clean composition reproduced
+the installed ROM in 481 seconds. The hook census covers 63 verified
+publication hashes. A new run on the earlier defective candidate reproduced
+both unintended Conductor links. On v0.44.0 the instrumented shoulder check
+reported receiver kind 4 and held zero horizontal velocity through recovery.
+The [tooling qualification receipt](../reference/tooling_qualification_20261119.json)
+records the runs, fixture limits and the earlier reused capture directory.
+
 ## Blockers and next exact action
-
-For the tooling handoff, the live v0.44.0 Conductor and Pier wall checks
-passed. The fresh defective-candidate run landed only the opener. Replaying
-the archived defective trace showed the two unintended links and continuing
-velocity. The first light qualification passed under an earlier driver;
-later attempts missed the target or were interrupted. Preserve each outcome.
-See [qualification](DEVELOPMENT.md#run-focused-qualification) for the
-explicit candidate, unique output and strict-suite commands.
-
-During the first tooling run, `boot.json`, `frame-03500.png` and
-`ram-03500.bin` in `build/boot-tests/Versioned-ef2e0a0d/owned-profile-33a0c78d/`
-were rewritten. Their previous bytes are unverified. Use the uniquely labeled
-new capture for fresh evidence. The ROM and battery matched their pins.
 
 Launch `Play Spider-Man.cmd`, Continue in Black, land a ground Power Dash and
 tap A after each hit. Try the two-link knockdown against a light enemy and
 the single shoulder check against the Conductor. Check whether Miguel's
-follow-up reads cleanly at close range. The full light-chain clip is
-`work/rundown-candidate/rundown-stop-scoped-full-capture/rundown-light-full.mp4`.
+follow-up reads cleanly at close range. The new native-rate clip with mixed
+audio is `work/rundown-audit-v2/light-original/light.mp4`. The light,
+Conductor, Pier wall and R-cancel probes passed on the v0.44.0 composition.
 
 Other open player work:
 

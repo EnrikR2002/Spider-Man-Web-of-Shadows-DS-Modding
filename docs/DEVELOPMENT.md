@@ -465,9 +465,25 @@ fresh-boots a copy of the latest owned battery. The light case accepts
 `--capture` for frames and mixed PCM. Each case records its own assertions,
 input and private state, ROM and fixture hashes, and battery comparison in
 `result.json`. The heavy case uses a healed Conductor arrival fixture. The
-Pier case observes a native wall callback. Receiver kind needs a separate
-instrumented observer. See TASKS for which probes have been replayed with
-this driver.
+Pier case observes a native wall callback. On the supported v0.44.0 source,
+`--receiver-probe` builds a separately identified observer. Read the receiver
+kind at an accepted contact. For retained Conductor traces, run
+`python tools/rundown_lab_replay.py --compare <defective-result.json> <fixed-result.json>`.
+The replay reads the actual fixture identity from each boot report. Check
+that a negative-control run reached the linked hit before interpreting its
+exit status. See the [tooling receipt](../reference/tooling_qualification_20261119.json)
+for examples.
+
+To view a captured light case at its recorded rate, use the run's
+`capture.json`. From the repository root, set `$run` to that case directory
+and `$ffmpeg` to the local FFmpeg executable. The boot capture names use
+absolute frame numbers. The mixed WAV begins at the first captured frame.
+
+```powershell
+$c = Get-Content -Raw (Join-Path $run 'capture.json') | ConvertFrom-Json
+$frameCount = $c.last_capture_frame - $c.first_capture_frame + 1
+& $ffmpeg -n -framerate $c.fps -start_number $c.first_capture_frame -i (Join-Path $c.route 'frame-%05d.png') -i (Join-Path $run 'mixed.wav') -frames:v $frameCount -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest (Join-Path $run 'light.mp4')
+```
 
 Run topic tests while iterating. Freeze the source and candidate after the
 focused cases, independent gameplay check and representative presentation

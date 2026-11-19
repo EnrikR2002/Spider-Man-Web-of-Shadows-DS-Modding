@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-19",
+  "purpose": "Private research-tooling qualification for the installed v0.44.0 game.",
+  "source_revision": "c64e26501bb65c8ded2da144061976a71105f11a",
+  "rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+  "isolated_strict_suite": {
+    "evidence": "work/tooling-qa-20261118/strict.json",
+    "evidence_sha256": "caeae6130663ebfd68a2a323e0144e143a251db80babbf431ffc1ece84771cdb",
+    "passed": true,
+    "source_unchanged": true,
+    "modules": 117,
+    "tests": 877,
+    "skips": 0,
+    "failed_modules": []
+  },
+  "clean_composition": {
+    "evidence": "work/audit-compose-20261118-unique.json",
+    "command": "python mod.py build --out build/audit-compose-20261118-unique/Versioned.nds",
+    "elapsed_seconds": 481.133,
+    "installed_and_canonical_match": true,
+    "labels": [
+      "TASM v0.44.0",
+      "Options v0.44.0"
+    ],
+    "scope": "Readback included whole ROM, ARM9, sidecar version and both English-language tables. This build preceded the final shared-writer guard. Temporary-destination tests exercised that guard."
+  },
+  "hook_census": {
+    "published_roms": 63,
+    "changed_native_words": 146,
+    "catalog_sha256": "dcbb48f1c8baa6de4866c98ea9d8dd163cf91231ab35b261dd504a6609ace4dc",
+    "independent_regeneration": "work/hooks-verified-20261118.json"
+  },
+  "live_cases": {
+    "light-original": {
+      "evidence": "work/rundown-audit-v2/light-original/result.json",
+      "production_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "fixture_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+      "checks_on_frozen_verdict": {
+        "aligned_same_target_contacts": true,
+        "inputs": true,
+        "knockdown_after_final": true,
+        "battery_and_copy_unchanged": true
+      },
+      "wall_seconds": 66.305,
+      "callback_timing": {
+        "calls": 3315,
+        "seconds": 1.639115797355771
+      },
+      "capture": "work/rundown-audit-v2/light-original/light.mp4",
+      "trace_sha256": "68ef2163faac2030fcd7af1aee36c114479a2dd52872c145c7a424216624077d"
+    },
+    "heavy-fixed": {
+      "evidence": "work/rundown-audit-v2/heavy-fixed/result.json",
+      "production_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "fixture_rom_sha256": "7987a9770c6012af4b6ec9af2c8f92969c2e29f4f355d61273bd7d165143cda5",
+      "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+      "checks_on_frozen_verdict": {
+        "same_boss_two_hp_drops": true,
+        "linked_accepted_stagger": true,
+        "no_extra_damage_during_recovery": true,
+        "impact_recovery_observed": true,
+        "continued_recovery_velocity_zero": true,
+        "native_exit": true,
+        "battery_and_copy_unchanged": true
+      },
+      "wall_seconds": 76.162,
+      "callback_timing": {
+        "calls": 3931,
+        "seconds": 11.895485097542405
+      },
+      "trace_sha256": "687d6352369bd6707a4d1664144eeb2e546a236253ab66ca76477ae3cb27b28c"
+    },
+    "heavy-defective": {
+      "evidence": "work/rundown-audit-v2/heavy-defective/result.json",
+      "production_rom_sha256": "9c85be0e2e35027c2c1241bb577f847747db97a2cc403811d880e7a7a7240df4",
+      "fixture_rom_sha256": "4125e5984a5b14c57f74c27855215a558c02ec96e850d56c3806b64138c93eef",
+      "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+      "checks_on_frozen_verdict": {
+        "same_boss_two_hp_drops": false,
+        "linked_accepted_stagger": false,
+        "no_extra_damage_during_recovery": false,
+        "impact_recovery_observed": false,
+        "continued_recovery_velocity_zero": false,
+        "native_exit": false,
+        "battery_and_copy_unchanged": true
+      },
+      "wall_seconds": 68.453,
+      "callback_timing": {
+        "calls": 3931,
+        "seconds": 11.961494098766707
+      },
+      "interpretation": "Inconclusive live setup: only opening hit, followed by interruption; no linked hit exercised.",
+      "trace_sha256": "e0f3fa57f908e92dd65af126e90d9e6af7226026ed67288f33cd156a8abeedab"
+    },
+    "pier-fixed": {
+      "evidence": "work/rundown-audit-v2/pier-fixed/result.json",
+      "production_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "fixture_rom_sha256": "0b5e628a26bf7e2f5f1115a6469a6a3456e1aa822798ddae8f5aa213a71ab301",
+      "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+      "checks_on_frozen_verdict": {
+        "correct_room": true,
+        "flag_initially_clear": true,
+        "native_dash": true,
+        "wall_callback": true,
+        "post_callback_a": true,
+        "prop_only_no_chain": true,
+        "battery_and_copy_unchanged": true
+      },
+      "wall_seconds": 44.456,
+      "callback_timing": {
+        "calls": 3200,
+        "seconds": 0.7726020035333931
+      },
+      "trace_sha256": "eb647c1e3f0062a8dc271276af0710b7480d17f8f13908556a08c5e719eda4d1"
+    },
+    "cancel-fixed": {
+      "evidence": "work/rundown-audit-v2/cancel-fixed/result.json",
+      "production_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "fixture_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+      "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+      "checks_on_frozen_verdict": {
+        "linked_r_input": true,
+        "native_evade_and_clear": true,
+        "battery_and_copy_unchanged": true
+      },
+      "wall_seconds": 37.681,
+      "callback_timing": {
+        "calls": 3265,
+        "seconds": 1.3959908969700336
+      },
+      "r_frame": 96,
+      "evade_frame": 98,
+      "trace_sha256": "8a8f3c59b4953c9468b715ece55ec9a7ac785bbc116f04f3d3b292e4bead99c1"
+    }
+  },
+  "archived_heavy_comparison": {
+    "evidence": "work/rundown-audit-v2-archived-replay.json",
+    "passed": true,
+    "traces": [
+      {
+        "source": "work/rundown-candidate/conductor-dash-9c85be0e/result.json",
+        "trace_sha256": "9c8aec48a564ab56d24a135c83f5c618bcbff80c21e13ccb9010e15c612639fc",
+        "production_rom_sha256": "9c85be0e2e35027c2c1241bb577f847747db97a2cc403811d880e7a7a7240df4",
+        "fixture_rom_sha256": "4125e5984a5b14c57f74c27855215a558c02ec96e850d56c3806b64138c93eef",
+        "reported_fixture_sha256": "9c85be0e2e35027c2c1241bb577f847747db97a2cc403811d880e7a7a7240df4",
+        "classification": "archived observations; no new emulator run",
+        "checks": {
+          "same_boss_two_hp_drops": false,
+          "linked_accepted_stagger": false,
+          "no_extra_damage_during_recovery": false,
+          "impact_recovery_observed": false,
+          "continued_recovery_velocity_zero": false,
+          "native_exit": false
+        },
+        "hits": [
+          {
+            "frame": 208,
+            "actor": 36523260,
+            "hp_before": 571692,
+            "hp_after": 560940,
+            "link": 0,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 2050
+          },
+          {
+            "frame": 240,
+            "actor": 36523260,
+            "hp_before": 560940,
+            "hp_after": 550188,
+            "link": 1,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 9589
+          },
+          {
+            "frame": 272,
+            "actor": 36523260,
+            "hp_before": 550188,
+            "hp_after": 539436,
+            "link": 2,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 9589
+          },
+          {
+            "frame": 590,
+            "actor": 36523260,
+            "hp_before": 539436,
+            "hp_after": 528684,
+            "link": 0,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 0
+          },
+          {
+            "frame": 622,
+            "actor": 36523260,
+            "hp_before": 528684,
+            "hp_after": 517932,
+            "link": 1,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 9589
+          },
+          {
+            "frame": 654,
+            "actor": 36523260,
+            "hp_before": 517932,
+            "hp_after": 507180,
+            "link": 2,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 9589
+          }
+        ]
+      },
+      {
+        "source": "work/rundown-candidate/conductor-stop-scoped/result.json",
+        "trace_sha256": "ec13c444a7ac0685b2bb58cc9b30c757428106a944ef8377eedcfc0977704c04",
+        "production_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+        "fixture_rom_sha256": "7987a9770c6012af4b6ec9af2c8f92969c2e29f4f355d61273bd7d165143cda5",
+        "reported_fixture_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+        "classification": "archived observations; no new emulator run",
+        "checks": {
+          "same_boss_two_hp_drops": true,
+          "linked_accepted_stagger": true,
+          "no_extra_damage_during_recovery": true,
+          "impact_recovery_observed": true,
+          "continued_recovery_velocity_zero": true,
+          "native_exit": true
+        },
+        "hits": [
+          {
+            "frame": 208,
+            "actor": 36523260,
+            "hp_before": 575388,
+            "hp_after": 564636,
+            "link": 0,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 2050
+          },
+          {
+            "frame": 240,
+            "actor": 36523260,
+            "hp_before": 564636,
+            "hp_after": 553884,
+            "link": 1,
+            "lease": 2,
+            "marker": 1,
+            "x_velocity": 0
+          },
+          {
+            "frame": 548,
+            "actor": 36523260,
+            "hp_before": 553884,
+            "hp_after": 543132,
+            "link": 0,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 0
+          },
+          {
+            "frame": 580,
+            "actor": 36523260,
+            "hp_before": 543132,
+            "hp_after": 532380,
+            "link": 1,
+            "lease": 2,
+            "marker": 1,
+            "x_velocity": 0
+          },
+          {
+            "frame": 992,
+            "actor": 36523260,
+            "hp_before": 532380,
+            "hp_after": 521628,
+            "link": 0,
+            "lease": 1,
+            "marker": 0,
+            "x_velocity": 0
+          },
+          {
+            "frame": 1024,
+            "actor": 36523260,
+            "hp_before": 521628,
+            "hp_after": 510876,
+            "link": 1,
+            "lease": 2,
+            "marker": 1,
+            "x_velocity": 0
+          },
+          {
+            "frame": 1090,
+            "actor": 36523260,
+            "hp_before": 510876,
+            "hp_after": 469916,
+            "link": 1,
+            "lease": 0,
+            "marker": 1,
+            "x_velocity": 6144
+          }
+        ]
+      }
+    ]
+  },
+  "receiver_observer": {
+    "command": "python tools/rundown_lab.py heavy --rom build/rundown-stop-scoped/Versioned.nds --receiver-probe --out work/rundown-audit-v3/heavy-observer",
+    "evidence": "work/rundown-audit-v3/heavy-observer/result.json",
+    "evidence_sha256": "11cce2c95ffc1b7a54fa13248998c946dcd1268bed5d9fff08bc5d2c0814b853",
+    "production_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+    "instrumented_rom_sha256": "4c41c6348bb81506e8526cbe72891bb9bd469be303b4b16d86faac5e66aef334",
+    "fixture_rom_sha256": "0ce10578b6eed8811283680385a774cb2f63eb593154bf34188a252153a18065",
+    "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+    "battery_unchanged": true,
+    "linked_contact": {
+      "frame": 812,
+      "actor": 36527356,
+      "hp_before": 590916,
+      "hp_after": 580164,
+      "receiver_kind": 4,
+      "link": 1,
+      "lease": 2,
+      "marker": 1,
+      "horizontal_velocity_zero_frames": [
+        812,
+        847
+      ],
+      "native_state_after": 2
+    },
+    "verdict": {
+      "battery_and_copy_unchanged": true,
+      "continued_recovery_velocity_zero": true,
+      "impact_recovery_observed": true,
+      "linked_accepted_stagger": true,
+      "native_exit": true,
+      "no_extra_damage_during_recovery": true,
+      "same_boss_two_hp_drops": true
+    },
+    "wall_seconds": 68.359
+  },
+  "limits": [
+    "In-engine fixtures and disposable RAM; no player acceptance or audio verdict.",
+    "Earlier profile capture directory reuse overwrote boot.json, frame-03500.png and ram-03500.bin; no baseline hashes available to verify equality.",
+    "Failed light attempts and their raw evidence retained under work/rundown-audit-v2.",
+    "Callback timings include harness work, and are not isolated benchmarks.",
+    "Light final run started before the last heavy-verdict-only source tightening; recorded samples were re-evaluated with frozen verdict.",
+    "Contact type was read from the instrumented observer on the fixed build. The native room-entry fixture has its own hash.",
+    "The first defective run landed only the opener. The longer run exercised the two linked hits. Both observations are retained.",
+    "Callback timing brackets the lab callback including the inherited walker. It does not isolate RAM-copy or enemy-scan costs."
+  ],
+  "live_defect_reproduction": {
+    "command": "python tools/rundown_lab.py heavy --rom build/rundown-final-3b26102a/Versioned.nds --heavy-frames 1800 --out work/rundown-audit-v3/heavy-defective",
+    "evidence": "work/rundown-audit-v3/heavy-defective/result.json",
+    "evidence_sha256": "2606f25aa85dace6a05c3958cb3d3db2759b7afcf1b50a6286086371237dcd51",
+    "production_rom_sha256": "9c85be0e2e35027c2c1241bb577f847747db97a2cc403811d880e7a7a7240df4",
+    "fixture_rom_sha256": "4125e5984a5b14c57f74c27855215a558c02ec96e850d56c3806b64138c93eef",
+    "battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+    "battery_unchanged": true,
+    "setup": "exercised",
+    "same_target_first_chain": {
+      "frames": [
+        170,
+        202,
+        234
+      ],
+      "actor": 36523260,
+      "hp_q12": [
+        625416,
+        614664,
+        603912,
+        593160
+      ],
+      "links": [
+        0,
+        1,
+        2
+      ],
+      "marker": [
+        0,
+        0,
+        0
+      ],
+      "horizontal_velocity_at_links": [
+        9589,
+        9589
+      ]
+    },
+    "wall_seconds": 93.816,
+    "outcome": "The defective candidate failed the single-link heavy-stop contract after both follow-ups damaged the same boss."
+  }
+}
