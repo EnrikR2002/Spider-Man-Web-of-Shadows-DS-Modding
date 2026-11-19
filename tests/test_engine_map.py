@@ -122,17 +122,47 @@ class HookTests(unittest.TestCase):
             root = Path(folder)
             (root / 'docs').mkdir(); (root / 'reference').mkdir()
             (root / 'docs/CHANGES.md').write_text('## v1.0.0 - 2026-01-01 - Test\n')
-            digest = hashlib.sha256(b'published').hexdigest()
+            image = bytearray(128)
+            struct.pack_into('<I', image, 0x20, 0x40)
+            struct.pack_into('<I', image, 0x2c, 4)
+            image[0x40:0x44] = b'test'
+            digest = hashlib.sha256(image).hexdigest()
             (root / 'reference/releases.json').write_text(json.dumps({'releases': [
-                {'version': '1.0.0', 'rom_sha256': digest}]}))
+                {'version': '1.0.0', 'rom_sha256': digest, 'previous_rom_sha256': '0' * 64}]}))
             final = root / 'build/version-1.0.0-final/Versioned.nds'
             final.parent.mkdir(parents=True); final.write_bytes(b'wrong')
             rollback = root / f'build/releases/{digest}/Spider-Man-WoS-modded.nds'
-            rollback.parent.mkdir(parents=True); rollback.write_bytes(b'published')
+            rollback.parent.mkdir(parents=True); rollback.write_bytes(image)
             self.assertEqual(arm9_hooks.release_roms(root)[0][2], rollback)
+            self.assertEqual(arm9_hooks.release_roms(root, with_images=True)[0][3], b'test')
             rollback.unlink()
             with self.assertRaisesRegex(ValueError, '1.0.0'):
                 arm9_hooks.release_roms(root)
+
+    def test_invalid_history_is_rejected_before_reading_roms(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'reference').mkdir()
+            ledger = root / 'reference/releases.json'
+            for rows in ([], [{'version': '../bad', 'rom_sha256': '0' * 64}],
+                         [{'version': '1.0.0', 'rom_sha256': 'bad'}],
+                         [{'version': '1.0.0', 'rom_sha256': '0' * 64, 'previous_rom_sha256': 'bad'}],
+                         [{'version': '1.0.0', 'rom_sha256': '0' * 64},
+                          {'version': '1.0.0', 'rom_sha256': '1' * 64}]):
+                ledger.write_text(json.dumps({'releases': rows}))
+                with self.assertRaises(ValueError): arm9_hooks.publications(root)
+            rows = [{'version': '1.0.0', 'rom_sha256': '0' * 64, 'previous_rom_sha256': None},
+                    {'version': '1.0.1', 'rom_sha256': '1' * 64, 'previous_rom_sha256': 'f' * 64}]
+            ledger.write_text(json.dumps({'releases': rows}))
+            self.assertEqual(arm9_hooks.publications(root), rows)
+
+    def test_catalog_rejects_private_output_before_loading(self):
+        with self.assertRaises(SystemExit):
+            arm9_hooks.main(['--out', str(arm9_hooks.ROOT / 'original/private.nds')])
+        with self.assertRaises(SystemExit):
+            arm9_hooks.main(['--out', str(arm9_hooks.ROOT / 'build/releases/unsafe.json')])
+        with self.assertRaises(SystemExit):
+            arm9_hooks.main(['--out', str(arm9_hooks.ROOT / 'work/save-backups/unsafe.json')])
 
     def test_catalog_retains_verified_historical_publications(self):
         hooks = engine_map.load('hooks')

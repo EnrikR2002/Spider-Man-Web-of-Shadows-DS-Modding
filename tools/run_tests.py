@@ -13,11 +13,10 @@ import argparse
 from collections import Counter
 import hashlib
 import json
-import re
+import math
 import subprocess
 import time
 import os
-import threading
 import tempfile
 from pathlib import Path
 import sys
@@ -104,34 +103,44 @@ def digest_file(path):
 
 def isolated(names=(), *, timeout=1200, evidence, rom=None):
     """Run named or discovered modules in fresh strict processes with private evidence."""
-    if timeout <= 0:
+    if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError('timeout must be positive')
-    evidence = Path(evidence).resolve()
+    requested = Path(evidence)
+    if requested.is_symlink():
+        raise ValueError('evidence cannot be a symlink')
+    evidence = requested.resolve()
     allowed = [ROOT / 'work', ROOT / 'build']
-    if not any(evidence.is_relative_to(p.resolve()) for p in allowed):
+    if not evidence.is_relative_to(ROOT.resolve()) or not any(evidence.is_relative_to(p.resolve()) for p in allowed):
         raise ValueError('evidence must be under work/ or build/')
     # Release trees and other pre-existing outputs are never report destinations.
-    if evidence.exists() or any(part.lower().startswith(('release', 'version-'))
-                                for part in evidence.relative_to(ROOT).parts):
-        raise ValueError('evidence destination exists or is a protected release path')
+    parts = evidence.relative_to(ROOT.resolve()).parts
+    if (evidence.suffix.lower() != '.json' or evidence.exists() or
+            any(part.lower() in ('emulator', 'battery', 'batteries', 'save-backups') for part in parts[1:]) or
+            (parts[0].lower() == 'build' and len(parts) > 1 and
+             (parts[1].lower() == 'releases' or
+              (parts[1].lower().startswith('version-') and parts[1].lower().endswith('-final'))))):
+        raise ValueError('evidence must be new JSON outside protected publication paths')
     entries = list(names) if names else [f'tests.{p.stem}' for p in sorted((ROOT / 'tests').glob('test_*.py'))]
     def git(*args):
         return subprocess.run(['git', *args], cwd=ROOT, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, check=True).stdout
-    diff = git('diff', '--binary', 'HEAD')
-    status = git('status', '--porcelain', '--untracked-files=all')
-    untracked = git('ls-files', '--others', '--exclude-standard', '-z').split(b'\0')
-    untracked_hash = hashlib.sha256()
-    for raw in sorted(filter(None, untracked)):
-        path = ROOT / os.fsdecode(raw)
-        if path.is_file():
-            untracked_hash.update(raw + b'\0' + digest_file(path).encode() + b'\0')
+    def source_snapshot():
+        diff = git('diff', '--binary', 'HEAD')
+        status = git('status', '--porcelain', '--untracked-files=all')
+        untracked = git('ls-files', '--others', '--exclude-standard', '-z').split(b'\0')
+        untracked_hash = hashlib.sha256()
+        for raw in sorted(filter(None, untracked)):
+            path = ROOT / os.fsdecode(raw)
+            if path.is_file():
+                untracked_hash.update(raw + b'\0' + digest_file(path).encode() + b'\0')
+        return {'source_revision': git('rev-parse', 'HEAD').decode().strip(),
+                'source_diff_sha256': hashlib.sha256(diff).hexdigest(),
+                'source_status_sha256': hashlib.sha256(status).hexdigest(),
+                'untracked_content_sha256': untracked_hash.hexdigest(),
+                'source_dirty': bool(status)}
+    source = source_snapshot()
     report = {'schema_version': 1, 'mode': 'isolated-strict', 'status': 'running',
-              'source_revision': git('rev-parse', 'HEAD').decode().strip(),
-              'source_diff_sha256': hashlib.sha256(diff).hexdigest(),
-              'source_status_sha256': hashlib.sha256(status).hexdigest(),
-              'untracked_content_sha256': untracked_hash.hexdigest(),
-              'source_dirty': bool(status), 'timeout_seconds': timeout, 'results': []}
+              **source, 'timeout_seconds': timeout, 'selected_entries': entries, 'results': []}
     if rom is not None:
         report['rom_sha256_context'] = digest_file(rom)
     logs = evidence.with_name(evidence.name + '.logs')
@@ -158,22 +167,24 @@ def isolated(names=(), *, timeout=1200, evidence, rom=None):
             with log.open('wb') as stream:
                 proc = subprocess.Popen([sys.executable, str(ROOT / 'tools/run_tests.py'),
                                          '--strict', '--_result', str(result_file), name],
-                                        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-                def drain():
-                    remaining = 1024 * 1024
-                    for chunk in iter(lambda: proc.stdout.read(65536), b''):
-                        if remaining:
-                            stream.write(chunk[:remaining])
-                            remaining -= min(remaining, len(chunk))
-                reader = threading.Thread(target=drain, daemon=True)
-                reader.start()
+                                        cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
                 try:
                     code, timed_out = proc.wait(timeout=timeout), False
                 except subprocess.TimeoutExpired:
                     proc.kill()
-                    proc.wait()
+                    try: proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired: pass
                     code, timed_out = None, True
-                reader.join(timeout=5)
+                except BaseException:
+                    proc.kill()
+                    try: proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired: pass
+                    child_dir.cleanup()
+                    raise
+            # Keep the first MB for diagnosis and prevent retained logs growing indefinitely.
+            if log.stat().st_size > 1024 * 1024:
+                with log.open('r+b') as stream:
+                    stream.truncate(1024 * 1024)
             counts = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
             child_dir.cleanup()
             row = {'entry': name, 'tests': counts.get('tests', 0), 'skips': counts.get('skips', 0),
@@ -184,11 +195,12 @@ def isolated(names=(), *, timeout=1200, evidence, rom=None):
             report['results'].append(row)
             save()
             print(f"{name}: {'PASS' if row['passed'] else 'FAIL'} ({row['tests']} tests, {row['skips']} skips)", flush=True)
+        report['source_unchanged'] = source_snapshot() == source
         report['status'] = 'complete'
     finally:
         report['tests'] = sum(r['tests'] for r in report['results'])
         report['skips'] = sum(r['skips'] for r in report['results'])
-        report['passed'] = report['status'] == 'complete' and bool(entries) and all(r['passed'] for r in report['results'])
+        report['passed'] = report['status'] == 'complete' and report.get('source_unchanged', False) and bool(entries) and all(r['passed'] for r in report['results'])
         save()
     return report
 
@@ -207,7 +219,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.isolated:
         if not args.evidence: parser.error('--isolated requires --evidence')
-        if args.timeout <= 0: parser.error('--timeout must be positive')
+        if not math.isfinite(args.timeout) or args.timeout <= 0: parser.error('--timeout must be finite and positive')
         return 0 if isolated(args.names, timeout=args.timeout, evidence=args.evidence, rom=args.rom)['passed'] else 1
     if args.evidence or args.rom: parser.error('--evidence and --rom require --isolated')
     result = run(args.names, strict=True if args.strict else None, verbosity=2 if args.verbose else 1)

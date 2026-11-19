@@ -16,6 +16,8 @@ class IsolatedRunnerTests(unittest.TestCase):
             row = report['results'][0]
             self.assertNotEqual(row['exit_code'], 0)
             self.assertEqual(json.loads(evidence.read_text())['status'], 'complete')
+            self.assertEqual(report['selected_entries'], ['tests.nonexistent_module'])
+            self.assertTrue(report['source_unchanged'])
             self.assertEqual(row['errors'], 1)
             self.assertIn('ImportError', (run_tests.ROOT / row['log']).read_text())
             report = run_tests.isolated(['tests.test_dev_tools'], timeout=0.001, evidence=Path(folder) / 'timeout.json')
@@ -25,6 +27,12 @@ class IsolatedRunnerTests(unittest.TestCase):
                 run_tests.isolated(['tests.test_dev_tools'], evidence=evidence)
         with self.assertRaises(ValueError):
             run_tests.isolated(['tests.test_dev_tools'], evidence=run_tests.ROOT / 'reference/unsafe.json')
+        with self.assertRaises(ValueError):
+            run_tests.isolated(['tests.test_dev_tools'], evidence=run_tests.ROOT / 'work/emulator/Battery/unsafe.json')
+        with self.assertRaises(ValueError):
+            run_tests.isolated(['tests.test_dev_tools'], evidence=run_tests.ROOT / 'work/unsafe.sav')
+        with self.assertRaises(ValueError):
+            run_tests.isolated(['tests.test_dev_tools'], evidence=run_tests.ROOT / 'work/save-backups/unsafe.json')
         with self.assertRaises(ValueError):
             run_tests.isolated(['tests.test_dev_tools'], evidence=run_tests.ROOT / 'build/releases/unsafe.json')
 

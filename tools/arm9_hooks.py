@@ -149,24 +149,68 @@ def sha256(path: Path) -> str:
         return digest.hexdigest()
 
 
-def release_roms(root=ROOT) -> list[tuple[str, str, Path]]:
-    """Resolve every publication by its recorded whole-ROM hash; reject gaps."""
+def publications(root=ROOT):
+    """Validate the publication ledger before reading any ROM or writing output."""
+    rows = json.loads((root / 'reference/releases.json').read_text(encoding='utf-8'))['releases']
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Publication history is empty or malformed')
+    prior_version = None
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError('Malformed publication row')
+        version, digest = row.get('version'), row.get('rom_sha256')
+        if not isinstance(version, str) or not re.fullmatch(r'\d+\.\d+\.\d+', version):
+            raise ValueError('Invalid publication version')
+        if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', digest):
+            raise ValueError(f'Invalid publication digest for {version}')
+        number = tuple(map(int, version.split('.')))
+        if prior_version is not None and number <= prior_version:
+            raise ValueError(f'Publication versions out of order: {version}')
+        previous = row.get('previous_rom_sha256')
+        if previous is not None and (not isinstance(previous, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', previous)):
+            raise ValueError(f'Invalid previous digest for {version}')
+        prior_version = number
+    return rows
+
+
+def verified_arm9(path, expected):
+    """Hash one sequential read and capture ARM9 bytes from that same stream."""
+    digest, captured, offset, size, position = hashlib.sha256(), bytearray(), None, None, 0
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+            if position == 0 and len(chunk) >= 0x30:
+                offset, size = struct.unpack_from('<I', chunk, 0x20)[0], struct.unpack_from('<I', chunk, 0x2c)[0]
+            if offset is not None:
+                start, end = max(offset, position), min(offset + size, position + len(chunk))
+                if start < end: captured.extend(chunk[start - position:end - position])
+            position += len(chunk)
+    if digest.hexdigest() != expected:
+        return None
+    if offset is None or not size or len(captured) != size:
+        raise ValueError(f'Malformed ARM9 in published ROM: {path}')
+    return bytes(captured)
+
+
+def release_roms(root=ROOT, *, with_images=False):
+    """Resolve each publication by whole-ROM hash, optionally retaining its verified ARM9."""
     titles = dict(re.findall(r'^## v(\d+\.\d+\.\d+) - \S+ - (.+)$',
                              (root / 'docs/CHANGES.md').read_text(encoding='utf-8'), re.M))
-    publications = json.loads((root / 'reference/releases.json').read_text(encoding='utf-8'))['releases']
-    if not publications:
-        raise ValueError('Publication history is empty')
     rows, missing = [], []
-    for publication in publications:
+    for publication in publications(root):
         version, digest = publication['version'], publication['rom_sha256'].lower()
         paths = [root / f'build/version-{version}-final/Versioned.nds',
                  root / f'build/version-{version}/Versioned.nds',
                  root / f'build/releases/{digest}/Spider-Man-WoS-modded.nds']
-        path = next ( (p for p in paths if p.is_file() and sha256(p) == digest), None)
-        if path is None:
-            missing.append(version)
-        else:
-            rows.append((version, titles.get(version, ''), path))
+        found = None
+        for path in paths:
+            if path.is_file():
+                image = verified_arm9(path, digest)
+                if image is not None:
+                    found = (version, titles.get(version, ''), path, image)
+                    break
+        if found is None: missing.append(version)
+        else: rows.append(found if with_images else found[:3])
     if missing:
         raise ValueError('Missing matching published ROMs: ' + ', '.join(missing))
     return rows
@@ -183,24 +227,31 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', type=Path, default=CATALOG)
     args = parser.parse_args(argv)
+    from tools import wos_tool
+    if args.out.is_symlink():
+        raise SystemExit('Refusing symlink output')
+    output = args.out.resolve()
+    if output != CATALOG.resolve():
+        allowed = [(ROOT / 'work').resolve(), (ROOT / 'build').resolve()]
+        if (output.suffix.lower() != '.json' or not output.is_relative_to(ROOT.resolve()) or not any(output.is_relative_to(p) for p in allowed)
+                or output.exists() or args.out.is_symlink()):
+            raise SystemExit('Output must be the catalog or a new JSON file under work/ or build/')
+        parts = output.relative_to(ROOT.resolve()).parts
+        if any(part.lower() in ('emulator', 'battery', 'batteries', 'save-backups') for part in parts[1:]):
+            raise SystemExit('Refusing output in private save directory')
+        if parts[0].lower() == 'build' and len(parts) > 1 and (
+                parts[1].lower() == 'releases' or re.fullmatch(r'version-.*-final', parts[1], re.I)):
+            raise SystemExit('Refusing output in publication directory')
     try:
-        roms = release_roms()
-    except ValueError as exc:
+        roms = release_roms(with_images=True)
+        latest_digest = publications()[-1]['rom_sha256'].lower()
+        if sha256(STABLE) != latest_digest:
+            raise ValueError('Stable ROM does not match latest published ROM')
+        releases = [(version, label, image) for version, label, path, image in roms]
+        data = census(clean_arm9(), releases)
+        wos_tool.atomic_write(output, dumps(data).encode('utf-8'), sources=[p for _, _, p, _ in roms])
+    except (ValueError, OSError, KeyError, TypeError) as exc:
         raise SystemExit(str(exc)) from exc
-    publications = json.loads((ROOT / 'reference/releases.json').read_text(encoding='utf-8'))['releases']
-    releases = []
-    for (version, label, path), publication in zip(roms, publications):
-        image = path.read_bytes()
-        if hashlib.sha256(image).hexdigest() != publication['rom_sha256'].lower():
-            raise SystemExit(f'{path} changed while reading')
-        offset, size = struct.unpack_from('<I', image, 0x20)[0], struct.unpack_from('<I', image, 0x2c)[0]
-        releases.append((version, label, image[offset:offset + size]))
-    if sha256(roms[-1][2]) != sha256(STABLE):
-        raise SystemExit(f'{roms[-1][2]} is not the stable ROM: build or retain the published release first')
-    data = census(clean_arm9(), releases)
-    temp = args.out.with_name(args.out.name + '.tmp')
-    temp.write_text(dumps(data), encoding='utf-8', newline='\n')
-    temp.replace(args.out)
     print(f'{len(data["sites"])} changed native sites over {len(releases)} releases -> {args.out}')
 
 
