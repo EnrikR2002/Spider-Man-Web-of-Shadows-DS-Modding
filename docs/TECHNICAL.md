@@ -1023,6 +1023,20 @@ chains are `Character::CommitAction+0x5C` `0x02070484` (10 links),
 `SpideyStateMachine::Think`. The mod also replaces four `EnemyStateMachine`
 vtable words (`Think`, `LateThink`, `EnterState`, `UpdateState`).
 
+**Historical hook attribution, 2026-11-18 (high confidence, published CS5E
+ROM bytes).** The regenerated census verifies 63 whole-ROM publication hashes
+through v0.44.0. The current ARM9 has 146 changed native words and 35 mapped
+extension blocks. The earlier census selected the first retained filename for
+each profile and missed the v0.16.1 and v0.16.3 rollback images.
+`build/version-0.16.0-final/Versioned.nds` hashes to `3624afd5…`,
+while publication history identifies `39fcf89e…`. At `0x02069980`, the
+published v0.16.0, v0.16.1 and v0.16.2 word is `ea03bf12`. It changes to
+`ea03bfe3` in v0.16.3 and retains that value in v0.17.0. This supersedes
+the earlier attribution to v0.17.0. The v0.44.0 installed ARM9 digest matches
+the current release pin. Use [publication history](../reference/releases.json)
+for ROM identity and the [hook census](../reference/engine_hooks.json) for
+the per-site history.
+
 **Function entries (medium-high).** Calls, vtable slots, table entries and
 stored pointers to a push prologue give 6,659 ARM entries. That recovers 95% of
 the EUR decomp's bounds and about 1,000 entries it merges (thunks, call

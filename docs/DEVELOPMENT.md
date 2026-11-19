@@ -18,18 +18,19 @@ ROM, `build/`/`work/` file or the Keystone assembler as "private input missing"
 skips, and fails only on real errors. On a full setup, or with `--strict`, every
 error counts. Plain `python -m unittest` still works but shows those as errors.
 
-Find tools with `python tools/tool_index.py <word>`: it lists every `tools/`
-module with its purpose, grouped by feature family. Check links and anchors with
+Run `python tools/playtest.py status` for local inputs and the configured
+player battery. Use `status --hash` to check release identity before a lab
+or publication. Find tools with `python tools/tool_index.py <word>`.
+Queries such as `publish` and `"door qualification"` lead to the command and
+workflow section. Other queries search module names and purposes. Check links and anchors with
 `python tools/doc_links.py`, and every documentation rule with
 `python tools/doc_contract.py check` (both run by `tests.test_document_layout`).
 
 ## Lead and worker agents
 
 The user asked (2026-11-16) for this split on every task to stretch the plan's
-5-hour limit. Each lead call re-reads the lead's whole context, so cost is
-roughly lead calls × lead context size. In a 2026-11-14 Codex session the lead
-consumed 98% of all input tokens, and polling workers and CI consumed about half
-of the total cost. Two workers did their share of the work for about 2%.
+5-hour limit. Give workers bounded context. Fresh input, cached input and output
+have different costs. The account-wide usage meter is a separate measurement.
 
 **Roles.** The lead is the session's own model. It reads TASKS, splits the work
 into units, writes briefs, reviews each diff and report, decides, edits
@@ -68,6 +69,18 @@ and cheap.
 
 **Concurrency.** Run parallel workers only on disjoint files. Run one
 emulator/playtest worker at a time, because they share DeSmuME and the battery.
+
+For an ordinary feature, one implementation worker owns the post-pass and its
+focused tests. When success depends on gameplay, an independent worker can
+record the parent control while implementation proceeds. For an ARM feature,
+keep one owner for hook research, assembly and corrections. Give the emulator
+worker the acceptance cases and both ROM identities. Art can proceed separately
+once the resource slots and file ownership are settled.
+
+Report when a finding changes another worker's next action, a candidate is
+ready to test, or a verdict is available. A research handoff should name the
+unresolved question, the observation and the next input that would settle it.
+Let scripts handle independent hash checks, unit tests and clip analysis.
 
 **Keep the lead small.** Review with `git diff --stat` and targeted hunks, not
 whole files or worker transcripts. After a milestone, or once the lead passes
@@ -126,22 +139,14 @@ and the hash of every required overlay in `mods/`), packs those overlays into
 `Glob.bin`, applies `tools/combat_profile.apply_rom` for the profile's compose
 parent, then runs the post-passes in `mod.create_build` in a fixed order. Each
 post-pass runs only when `tools/release_info.PROFILE_INFO[profile]` sets its
-flag: `chapter`, `crane`, `midnight_rework`, `chapter_renewal`,
-`creature_forge`, `creature_texture_fix`, `chapter_spectacle`,
-`midnight_rebuild`, `midnight_encore`, `midnight_voltage`, `midnight_finale`,
-`midnight_reliability`, `chapter_finish`, `spider2099`, `spider2099_polish`,
-`spider2099_movie`, `spider2099_enemy_texture`, `vortex_forge`,
-`hunters_return`, `hunters_return_fix`, `talon_lift`, `spider2099_presence`,
-`hunter_kit`, `web_yank_fix`, `web_yank_combo`, `sky_rake`, `sky_rake_polish`,
-`sky_rake_front`, `reel_in`, `meteor_catch`, `boarding`, `crane_arm`,
-`crane_visibility`, `freefall`, `talon_pounce`, `relentless_pursuit`, `rundown`. Recent
-profiles copy their parent's flags and add one (v0.31.0 is v0.30.3 plus
-`vortex_forge`), so the current release is the whole stack. A post-pass refuses
-any input except its exact published parent ROM and checks its output against
-the release pin.
+flag. To trace a specific pass, search for the flag in both files and follow
+its `apply_rom` call and build-log entry. Recent profiles inherit their
+parent's feature flags. The release recipe names the whole composition. Recent
+passes check the parent ROM, changed resources and output pins.
 
 `python tools/playtest.py build` wraps that build, protects the actual battery,
-installs the stable ROM and records the release. Older generators reproduce
+installs the stable ROM and records the release. Supply the reviewed digest
+with `--expected-qualified-sha256` when promoting a candidate. Older generators reproduce
 their own release only; never change their bytes under a published version.
 
 ## Add a feature as a new post-pass
@@ -161,22 +166,27 @@ Copy the established shape (`tools/vortex_forge.py`, `.s`, `_art.py`,
    against its release pin when one exists, and returns `(rom, log)`.
    `generate(out)` writes a candidate under `build/` with `.build.json`,
    `gameplay_profile.json` and `changes.json`.
-3. ARM code goes in `tools/<feature>.s`, assembled with Keystone from
-   `work/research-libs`; run the literal/branch checks from
-   `tools/assemble_tasm_kit.py`. Take each hook site's expected word and chain
-   target from `python tools/engine_map.py hooks <site>`, not from an older
-   tool. Keep the 32 KiB player kit exact unless the
-   change deliberately extends it, and give new code its own guarded block.
+3. ARM code goes in `tools/<feature>.s`. `tools/crane_arm.assembled` uses the
+   pinned Keystone assembler and checks literals, native branches and self
+   branches. Look up each preimage and chain target with
+   `python tools/engine_map.py hooks <site>`, then check the exact parent
+   bytes. Give new code its own guarded block and preserve the 32 KiB player
+   kit. Use `tools/postpass_scope.py` to independently check existing bytes,
+   allocation growth, appended payload, padding and trailer. The Rundown and
+   Pursuit tests show how to combine it with feature-specific hook words,
+   resource counts and restored hooks. Compare the new pass's metadata key
+   and output hashes to the profile and the full composition.
 4. Authored motion uses `tools/kit_choreography.py` (see TECHNICAL
    [Kit animation authoring](TECHNICAL.md#kit-animation-authoring)).
 5. `tools/<feature>_lab.py` runs cases on copied latest batteries and disposable
    RAM with an explicit `--rom`.
 6. `tests/test_<feature>.py`: pure-Python checks that run anywhere; guard
    ROM-dependent classes with `unittest.skipUnless(mod.DEFAULT_ROM.exists(), ...)`.
-7. Register the release: add `PROFILE_INFO['tasm-v<next>']` as
-   `{**PROFILE_INFO['tasm-v<current>'], 'version': ..., 'date': ..., '<feature>': True}`,
-   add the guarded block (and its log key) at the end of `mod.create_build`,
-   then add the ROM/ARM9 pins once the candidate is accepted.
+7. Register the release following the v0.44.0 entry in `release_info.py`.
+   Inherit the parent flags, exclude the parent's ROM and ARM9 output pins,
+   then set the new version, date and feature flag. Add the guarded block
+   and matching log key at the end of `mod.create_build`. Pin both new hashes
+   when the candidate is accepted.
 8. Qualify (below), publish with `playtest.py build`, then record the receipt in
    `reference/<feature>.json`, the release as a new top CHANGES section, the
    README "Current release" line and TASKS "Published build" (the contract
@@ -223,6 +233,7 @@ Copy the established shape (`tools/vortex_forge.py`, `.s`, `_art.py`,
 | Purchased airborne Meteor Catch | [Meteor Catch](TECHNICAL.md#meteor-catch-v037-research) | `meteor_catch.py`, `.s`, `_art`, `_lab`; exact v0.36.0 post-pass, bit86 requiring Sky Rake. Lab cases include low-floor contact, chosen follow-up, lethal cleanup, native fallbacks, Conductor and purchase/save. |
 | Purchased 2099 Boarding / Wing Ripper | [Boarding](TECHNICAL.md#boarding-v038-research) | `boarding.py`, `.s`, `_art`, `_lab`; exact v0.37.0 post-pass, independent bit88. Copied-save Conductor, native MiniBoss and wall fixtures, interruption and shop controls; exact v0.38.0 qualification is in `reference/boarding.json`. |
 | Ground Rebound / Freefall | [Freefall](TECHNICAL.md#freefall-hammer-slam-research) | `freefall.py`, `.s`, `_art`, `_lab`. Run the high case against both the candidate and the parent. Use the original Downtown floor pair to check the story gate. |
+| Black ground dash, contact credit and recovery | [Rundown](TECHNICAL.md#rundown-power-dash-research) | `rundown.py`, `.s`, `rundown_lab.py`. Compare a light enemy, the Conductor and the Pier wall. The release receipt is in `reference/rundown.json`. |
 | Crane Row finale: Long Arm acts, cargo drops, ring map, harbour | [Long Arm three acts](TECHNICAL.md#long-arm-three-acts-and-boss-meter-v0390-2026-10-28), [Crane cargo drops](TECHNICAL.md#crane-cargo-drops-v0390-2026-10-28) | `crane_arm.py` (exact v0.38.0 post-pass, composes `crane_drop.py`, `crane_vista.py`, `crane_map.py`); `crane_walk.py` labs; `reference/crane_arm.json` |
 | Remaining 2099 Black kit | ROADMAP [implementation guide](ROADMAP.md#implementation-guide) | Follow [Add a feature](#add-a-feature-as-a-new-post-pass); native mini-boss adapters still require qualification. |
 
@@ -282,10 +293,12 @@ python tools/engine_map.py objects ram.bin    # live heap objects by class in a 
   `python tools/engine_map.py check`. Name a vtable slot once, on the class that
   declares it; every override inherits the name. For a new member-pointer
   table, paste the output of `engine_map.py ptmf ADDRESS [COUNT]` as its
-  `entries`. Do not edit the two generated catalogs. `python tools/arm9_rtti.py` rewrites the class catalog from the
-  clean ROM. `python tools/arm9_hooks.py` rewrites the hook catalog from the
-  retained release ROMs: run it after every publication, or
-  `tests.test_engine_map` fails.
+  `entries`. Generate the class catalog from the clean ROM with
+  `python tools/arm9_rtti.py`. After each publication, regenerate the hook
+  catalog with `python tools/arm9_hooks.py`. It resolves each release by
+  whole-ROM SHA from publication history and reports missing matches before
+  replacing the catalog. Run `tests.test_engine_map` to check the current
+  ARM9 and the lookup contracts.
 
 ### Blender model bridge
 
@@ -330,8 +343,11 @@ online service (asset search/import, AI generation, telemetry).
    texture in-engine, anticipation/contact/recovery, grounded feet, airborne
    transitions, landing, occlusion and sound in the mix. A pose sheet or valid
    parser output alone cannot establish these qualities.
-4. Expand after that example works. Capture short clips early for visual review;
-   counters establish mechanics, while watching/listening establishes presentation.
+4. Capture a short native-rate clip and its mixed PCM while the first example
+   can still change. In the feature receipt record the ROM hash, contact frames,
+   clip path, reviewer and what they could play and hear. If the reviewer only
+   saw a frame strip, leave timing and audibility open. Review the first example
+   before expanding the roster.
 5. Check mixed encounters and terrain separately from isolated species. A route
    timeout needs a trace: distinguish a driver mistake, inaccessible actor and
    actual game bug before changing combat or room geometry.
@@ -343,14 +359,18 @@ the complete native path before scaling authoring or publishing.
 
 ### Labs in a fresh git worktree
 
-A worktree has none of the ignored private inputs. Before any lab copy from the
-full checkout: the clean ROM to `original/`, `mods/*` (then `git checkout --
-mods/README.md`, which the copy overwrites), the parent `build/version-<n>-final`,
-and `work/{emulator,research-libs,playtest.json,save-backups,glob,rom,kit}`.
-Missing `save-backups`/`glob` makes a lab boot a fresh game and stall on the
-health-orb tutorial. A fresh worktree also cannot reproduce pinned ROM hashes (its CRLF checkout changes
-the bytes of hashed tool sources) or run old-version tests; build, test and publish
-in the full checkout. Run labs one at a time. `crane_walk.py machine --rom <rom>
+A fresh worktree has no ignored private inputs. Prefer the full checkout for
+builds and qualification. To prepare a separate lab worktree, copy the clean
+ROM, the required overlay assets named in the recipe, the retained parent
+build and the required local emulator, libraries, configuration, fixture
+backups and extracted inputs from `work/`. Keep the tracked `mods/README.md`
+in place. Use `git ls-files --eol` to compare source line endings.
+Missing `save-backups`/`glob` can make a lab boot a fresh game and stall on the
+health-orb tutorial. Older motion caches hash the exact bytes of generator
+sources. This full checkout contains LF, CRLF and mixed files. Normalizing
+them or assuming a new worktree reproduces their bytes can invalidate the
+cache. Use the full checkout for release qualification. Run labs one at a time.
+`crane_walk.py machine --rom <rom>
 [--black] --no-heal --purchased-kit --combat-frames 10000 [--verify-clear]`
 fights the hoist with native inputs; `chapter_spectacle_lab hoist*` and
 `chapter_finish_lab` use a JIT static warp that starts in room 96 here.
@@ -425,26 +445,64 @@ physics; use `--black` for a native suit switch. Its `hoist-save` returns over
 the beam/crate landings before interacting with the sphere; the generic walker
 can loop below the low beam. Pair an earned save with `arm-continue`.
 
-For changed rooms, `python tools/midnight_walk.py all --rom $candidateRom`
-selects the renewal navigator when the candidate metadata identifies it.
+For changed rooms, `python tools/midnight_walk.py all --qualify --rom $candidateRom`
+checks the ROM against its adjacent build metadata and reports the selected
+navigator and output directory before running.
 `python tools/chapter_renewal_lab.py crane-all --rom $candidateRom` covers Crane.
 Real-input doors are required; teleports establish graph links only. For player
-kit changes use `kit_lab.py qualify <rom>` and the relevant crash/room controls.
+kit changes use `kit_lab.py qualify <rom> --label-prefix <short-tag> --out <new-work-json>`
+and the relevant crash/room controls. Its native-parity baseline is the
+retained v0.1.1 ROM. Use `--parent` only for an intentional comparison and
+record that ROM's identity alongside the candidate.
 
 Set `WOS_CHAPTER_LAB_OUT` to an absolute directory under `work/` for a new
 qualification batch. Renewal/Midnight reports and Crane child processes inherit
 it, preserving older receipts with fixed filenames. With it unset the historical
 output locations remain unchanged. Keep each batch tied to one immutable ROM.
 
-Run topic tests while iterating, then the appropriate broader suite once the
-candidate is stable. Example enemy checks:
+`rundown_lab.py light|heavy|pier|cancel --rom <candidate> --out <new-work-dir>`
+fresh-boots a copy of the latest owned battery. The light case accepts
+`--capture` for frames and mixed PCM. Each case records its own assertions,
+input and private state, ROM and fixture hashes, and battery comparison in
+`result.json`. The heavy case uses a healed Conductor arrival fixture. The
+Pier case observes a native wall callback. Receiver kind needs a separate
+instrumented observer. See TASKS for which probes have been replayed with
+this driver.
+
+Run topic tests while iterating. Freeze the source and candidate after the
+focused cases, independent gameplay check and representative presentation
+review pass for the feature. Record the parent SHA, candidate SHA, recipe and
+source revision plus any working diff. Recompose from the clean ROM and compare
+the result byte for byte with the fast candidate. Start the applicable broad
+tests and gameplay controls on that identity. A correction gets a new identity
+and a new record of affected controls. Example enemy checks:
 `python -m unittest tests.test_creature_forge tests.test_creature_texture_fix tests.test_chapter_renewal -q`.
 Inspect the final summary and exit status, including when output is redirected.
 Qualification CLIs return exit 1 for failed cases or batches; direct navigator
 functions still return report dictionaries for callers.
+
+For an isolated strict batch, choose a new evidence path under `work/`.
+Each selected module runs in its own process with a timeout. Omitting module
+names discovers the full suite. The optional ROM hash identifies the batch
+context. Each module still selects its own inputs, including historical releases.
+
+```powershell
+python tools/run_tests.py --isolated --evidence work/qa/my-feature/strict.json --rom $candidateRom
+```
+
 Reuse earlier controls only with an explicit byte-scope or unchanged-mechanics
 argument; identify which ROM was actually tested. Re-run after relevant changes,
 failures or unresolved concerns, rather than repeatedly running every suite.
+
+For an authorized solo/delegated comparison, use the same acceptance cases,
+parent ROM, copied battery, toolchain and initial build-cache condition for
+each pair. Use fresh chats and private candidate outputs. Record time from the
+brief to the first passing gameplay case and to release readiness. Score both
+outputs with the same independent grader. Count fresh input, cached input,
+output, worker and lead cost, allowance at checkpoints, superseded candidates,
+retests and defects by first detector. Mark account activity or resets that
+overlap the measurement. A comparison that changes the standing worker policy
+needs a player decision.
 
 For current-owned combat, first run `owned_player_lab.py measure --rom <candidate>
 --out <work-dir>`. It fresh-boots a latest actual DSV copy with ordinary Continue,
@@ -546,7 +604,9 @@ composition, source recipe, original ROM, prior release and latest real battery.
 that candidate path too. Pass `--out build/Spider-Man-WoS-modded.nds` explicitly
 to verify the installed build. Raw builds do not perform publication safeguards.
 
-Close DeSmuME and publish through `python tools/playtest.py build`. The publisher
+Close DeSmuME and run
+`python tools/playtest.py build --expected-qualified-sha256 <reviewed-SHA256>`.
+Take the digest from the passing qualification receipt. The publisher
 checks the actual battery before/after, creates its content-addressed checkpoint,
 requires matching candidate metadata, retains the previous ROM/build metadata,
 rejects differing existing rollback ROM/metadata copies and reused versions,
