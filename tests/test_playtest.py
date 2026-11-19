@@ -103,6 +103,42 @@ class PlaytestTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Protected publication artifact'):
                 p.w.guard_raw_release_output(old, b'changed')
 
+    def test_status_rejects_malformed_profile_and_slot_names(self):
+        import contextlib, io
+        reference = self.root / 'reference'
+        reference.mkdir()
+        p.w.write_json(reference / 'gameplay_profile.json', {
+            'profile': ['invalid'], 'required_overlays': {'../escape': 'bad'}})
+        with patch.object(p.mod, 'ROOT', self.root), patch.object(p.mod, 'DEFAULT_ROM', self.root/'missing.nds'):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(p.workspace_status(True, self.config, self.store), 1)
+            self.assertIn('invalid selected profile', output.getvalue())
+            self.assertIn('../escape', output.getvalue())
+
+    def test_atomic_writer_protects_published_and_rollback_artifacts(self):
+        with patch.object(p.w, 'PROJECT', self.root):
+            p.w.write_json(self.root/'reference/releases.json', {'releases': [{'version': '1.0.0'}]})
+            paths = [self.root/'build/version-1.0.0-final'/name for name in
+                     ('Versioned.nds', 'Versioned.build.json', 'gameplay_profile.json')]
+            paths += [self.root/'build/releases/hash'/name for name in
+                      ('Spider-Man-WoS-modded.nds', 'Spider-Man-WoS-modded.build.json')]
+            for path in paths:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'published')
+                p.w.atomic_write(path, b'published')
+                with self.assertRaisesRegex(ValueError, 'Protected publication artifact'):
+                    p.w.atomic_write(path, b'changed')
+                self.assertEqual(path.read_bytes(), b'published')
+            new = self.root/'build/version-2.0.0-final/Versioned.nds'
+            p.w.atomic_write(new, b'candidate')
+            p.w.atomic_write(new, b'updated')
+            self.assertEqual(new.read_bytes(), b'updated')
+            stable = self.root/'build/Spider-Man-WoS-modded.nds'
+            p.w.atomic_write(stable, b'publisher')
+            p.w.atomic_write(stable, b'publisher rollback')
+            self.assertEqual(stable.read_bytes(), b'publisher rollback')
+
     def test_config_and_adopt_restore_roundtrip_preserve_both_saves(self):
         self.assertEqual(p.current_save(self.config), self.destination)
         earlier = b'earlier stable save'

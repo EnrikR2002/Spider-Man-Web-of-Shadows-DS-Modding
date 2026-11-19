@@ -272,7 +272,9 @@ def workspace_status(hash_files=False, config=None, store=None):
     latest = rows[-1] if isinstance(rows, list) and rows and isinstance(rows[-1], dict) else {}
     version = metadata.get('release_version')
     profile = active.get('profile')
-    pin = release_info.PROFILE_INFO.get(profile, {})
+    pin = release_info.PROFILE_INFO.get(profile, {}) if isinstance(profile, str) else {}
+    if profile is not None and not isinstance(profile, str):
+        failures.append('invalid selected profile')
     print(f'Clean ROM: {mod.DEFAULT_ROM} ({"available" if mod.DEFAULT_ROM.is_file() else "missing; builds and labs unavailable"})')
     print(f'Stable ROM: {ROM} ({"available" if ROM.is_file() else "missing"})')
     libs = root / 'work/research-libs'
@@ -320,7 +322,7 @@ def workspace_status(hash_files=False, config=None, store=None):
     check('Installed version versus latest publication', version, latest.get('version'))
     check('Selected profile version versus installed', active.get('release_version'), version)
     check('Stable ROM versus selected profile pin', stable_sha, pin.get('rom_sha256'))
-    if version:
+    if isinstance(version, str) and re.fullmatch(r'\d+\.\d+\.\d+', version):
         canonical = root / 'build' / f'version-{version}-final'
         canonical_sha = digest(canonical / 'Versioned.nds')
         sidecar = read_json(canonical / 'Versioned.build.json') or {}

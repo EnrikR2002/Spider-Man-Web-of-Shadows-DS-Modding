@@ -62,7 +62,7 @@ def safe_output(path: Path, sources=()) -> Path:
     return resolved
 
 
-def guard_raw_release_output(path: Path, data: bytes) -> None:
+def guard_raw_release_output(path: Path, data: bytes, *, protect_stable=True) -> None:
     """Preflight raw output against stable and retained release artifacts."""
     dest = safe_output(path)
     build = (PROJECT / 'build').resolve()
@@ -83,13 +83,22 @@ def guard_raw_release_output(path: Path, data: bytes) -> None:
             retained = dest.exists()
         else:
             retained = parts[0][8:-6].casefold() in versions
-    if (stable or retained) and (not dest.is_file() or dest.read_bytes() != data):
+    if ((stable and protect_stable) or retained) and (not dest.is_file() or dest.read_bytes() != data):
         raise ValueError(f'Protected publication artifact: {path}; use a new candidate destination')
 
 
 
 def atomic_write(path: Path, data: bytes, sources=()) -> None:
     dest = safe_output(path, sources)
+    build = (PROJECT / 'build').resolve()
+    if dest.is_relative_to(build):
+        parts = dest.relative_to(build).parts
+        if (len(parts) >= 2 and
+                ((parts[0].casefold().startswith('version-') and parts[0].casefold().endswith('-final')
+                  and dest.name.casefold() in {'versioned.nds', 'versioned.build.json', 'gameplay_profile.json'})
+                 or (parts[0].casefold() == 'releases' and
+                     (dest.suffix.casefold() == '.nds' or dest.name.casefold().endswith('.build.json'))))):
+            guard_raw_release_output(dest, data, protect_stable=False)
     if dest.is_file() and dest.read_bytes() == data:
         return
     dest.parent.mkdir(parents=True, exist_ok=True)

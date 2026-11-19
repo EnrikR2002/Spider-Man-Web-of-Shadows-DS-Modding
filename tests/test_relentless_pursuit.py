@@ -59,6 +59,16 @@ class PrivateRomContract(unittest.TestCase):
         changed = {i for i in range(end) if old[i] != new[i]}
         self.assertFalse(changed - allowed, sorted(changed - allowed)[:10])
         self.assertGreater(len(new), len(old))
+        from tools.crane_row import branch
+        for i, (site, expected) in enumerate(rp.HOOKS):
+            self.assertEqual(w.u32(old, site-kit.BASE), expected)
+            self.assertEqual(w.u32(new, site-kit.BASE), branch(site, self.report['runtime']['entry'] + 4*i))
+        for site, previous, restored in rp.RESTORE:
+            self.assertEqual(w.u32(old, site-kit.BASE), previous)
+            self.assertEqual(w.u32(new, site-kit.BASE), restored)
+        self.assertEqual(w.u32(new, kit.TABLE_POINTERS), kit.BASE + len(new) - 36)
+        self.assertEqual(w.u32(new, kit.TABLE_POINTERS + 4), kit.BASE + len(new))
+        self.assertEqual(w.u32(new, kit.ARENA_LOWER), kit.TARGET + len(new) - 36 - kit.SOURCE)
 
     def test_autoload_boundary_preserves_old_trailer_and_padding(self):
         import struct
@@ -82,6 +92,11 @@ class PrivateRomContract(unittest.TestCase):
         source = source.replace('STATE', f'0x{state:08x}').replace(
             'OLD_THINK', f'0x{rp.target(0x020b4888, rp.OLD_THINK_WORD):08x}')
         code = assembled(source, start)
+        from tools import postpass_scope
+        allowed = set(range(kit.TABLE_POINTERS, kit.TABLE_POINTERS+8)) | set(range(kit.ARENA_LOWER, kit.ARENA_LOWER+4))
+        for site, _ in rp.HOOKS: allowed.update(range(site-kit.BASE, site-kit.BASE+4))
+        for site, _, _ in rp.RESTORE: allowed.update(range(site-kit.BASE, site-kit.BASE+4))
+        postpass_scope.verify(old, new, allowed_offsets=allowed, payload=bytes(36) + code)
         self.assertEqual(new[old_end:old_end+36], bytes(36))
         self.assertEqual(new[old_end+36:old_end+36+len(code)], code)
         self.assertEqual(new[old_end+36+len(code):new_end],
@@ -106,6 +121,21 @@ class PrivateRomContract(unittest.TestCase):
         damaged[new_end] ^= 1
         with self.assertRaisesRegex(ValueError, 'trailer'):
             rp.verify_arm_scope(old, damaged, data)
+
+    def test_profile_wiring_and_retained_candidate(self):
+        import json
+        from tools import release_info
+        profile = release_info.PROFILE_INFO['tasm-v0.43.0']
+        self.assertTrue(profile['relentless_pursuit'])
+        candidate = rp.ROOT / 'build/version-0.43.0-final/Versioned.nds'
+        self.assertEqual(w.sha256(self.parent), rp.PARENT['rom_sha256'])
+        self.assertEqual(candidate.read_bytes(), self.rom)
+        metadata = json.loads(candidate.with_suffix('.build.json').read_text(encoding='utf-8'))
+        log = metadata['relentless_pursuit']
+        self.assertEqual((log['parent_sha256'], log['rom_sha256'], log['arm9_sha256']),
+                         (rp.PARENT['rom_sha256'], profile['rom_sha256'], profile['arm9_sha256']))
+        self.assertEqual(metadata['output_rom_sha256'], profile['rom_sha256'])
+        self.assertEqual(metadata['release_version'], profile['version'])
 
     def test_existing_purchase_rows_and_dependency_are_byte_exact(self):
         from tools import hunter_kit as h, hunter_kit_lab

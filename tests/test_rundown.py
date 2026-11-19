@@ -163,6 +163,11 @@ class PrivateContract(unittest.TestCase):
             self.assertEqual(w.u32(new, site-kit.BASE), branch(site, self.report['runtime']['entry'] + 4*i, link=link))
             allowed.update(range(site-kit.BASE, site-kit.BASE+4))
         self.assertFalse({i for i in range(end) if old[i] != new[i]} - allowed)
+        self.assertEqual(w.u32(new, kit.TABLE_POINTERS), kit.BASE + len(new) - 36)
+        self.assertEqual(w.u32(new, kit.TABLE_POINTERS + 4), kit.BASE + len(new))
+        self.assertEqual(w.u32(new, kit.ARENA_LOWER), kit.TARGET + len(new) - 36 - kit.SOURCE)
+        self.assertEqual(w.u32(new, oscorp_resources.COUNT_OFFSET),
+                         w.u32(old, oscorp_resources.COUNT_OFFSET) + len(art.NAMES))
 
     def test_scope_guards_detect_corruption(self):
         old, good = arm(self.parent), arm(self.rom)
@@ -183,9 +188,29 @@ class PrivateContract(unittest.TestCase):
         for key, value in rt['values'].items():
             source = source.replace(key, f'0x{value:08x}')
         code = assembled(source, rt['entry'])
+        from tools import postpass_scope
+        allowed = set(range(kit.TABLE_POINTERS, kit.TABLE_POINTERS+8)) | set(range(kit.ARENA_LOWER, kit.ARENA_LOWER+4))
+        allowed.update(range(oscorp_resources.COUNT_OFFSET, oscorp_resources.COUNT_OFFSET+4))
+        for site, _, _ in rd.HOOKS: allowed.update(range(site-kit.BASE, site-kit.BASE+4))
+        postpass_scope.verify(old, new, allowed_offsets=allowed, payload=bytes(rd.STATE_BYTES) + code)
         self.assertEqual(rt['entry'] - rt['state'], rd.STATE_BYTES)
         self.assertEqual(new[end:new_end], bytes(rd.STATE_BYTES) + code +
                          bytes(new_end-end-rd.STATE_BYTES-len(code)))
+
+    def test_profile_wiring_and_retained_candidate(self):
+        import json
+        from tools import release_info
+        profile = release_info.PROFILE_INFO['tasm-v0.44.0']
+        self.assertTrue(profile['rundown'])
+        candidate = rd.ROOT / 'build/version-0.44.0-final/Versioned.nds'
+        self.assertEqual(w.sha256(self.parent), rd.PARENT['rom_sha256'])
+        self.assertEqual(candidate.read_bytes(), self.rom)
+        metadata = json.loads(candidate.with_suffix('.build.json').read_text(encoding='utf-8'))
+        log = metadata['rundown']
+        self.assertEqual((log['parent_sha256'], log['rom_sha256'], log['arm9_sha256']),
+                         (rd.PARENT['rom_sha256'], profile['rom_sha256'], profile['arm9_sha256']))
+        self.assertEqual(metadata['output_rom_sha256'], profile['rom_sha256'])
+        self.assertEqual(metadata['release_version'], profile['version'])
 
     def test_shop_row_unchanged(self):
         from tools import hunter_kit as h
