@@ -1,0 +1,53 @@
+{
+  "status": "Private Talon Line research. The installed release is v0.44.0.",
+  "parent_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+  "ownership": {"black_widowmaker_bit": 23, "event": 332, "poison_pummel_bit": 24},
+  "baseline": {
+    "neutral": "work/talon-baseline/front-200/result.json",
+    "back": "work/talon-baseline/back-200/result.json",
+    "pursuit": "work/talon-baseline/pursuit/result.json",
+    "pause_entry_frame": 172,
+    "idle_frame": 194,
+    "node_expiry_frame": 214,
+    "back_at_frame_200": {"state": 47, "action": 5, "node": 9, "facing_unchanged_through_clock": 14}
+  },
+  "animation_trial": {
+    "rom_sha256": "251bba58a16b1205f15619840713c1a132b24f7f148087b2d0fd83628f1c40e5",
+    "result": "work/talon-baseline/art-first-200/result.json",
+    "native_rate_mixed_clip": "work/talon-baseline/art-first-200/native-rate.mp4",
+    "actual_damage_frames": [178, 190, 202, 220],
+    "clocks": [3, 8, 13, 4],
+    "receiver_observer": "work/talon-baseline/receiver-observed/result.json",
+    "receiver_kinds": [4, 4, 4, 28],
+    "poison_repeat_regression": "work/talon-baseline/art-bit24/result.json"
+  },
+  "first_drag_trial": {
+    "rom_sha256": "d0b94f4f3a832401c981008f8696c04d134f41573db33f1950e9032df2474f21",
+    "result": "work/talon-baseline/drag-first-200/result.json",
+    "outcome": "Four HP contacts. The hook knocked the target away from Miguel."
+  },
+  "repeat_and_drag_trial": {
+    "rom_sha256": "5ba414b67671ff4948ae815a2f540556048a94ece72eebb3858034094d8f5c18",
+    "rom": "work/talon-line-candidates/repeat-drag/Candidate.nds",
+    "result": "work/talon-baseline/repeat-drag-front/result.json",
+    "native_rate_mixed_clip": "work/talon-baseline/repeat-drag-front/native-rate.mp4",
+    "outcome": "Four HP contacts. The target entered state 41 and moved away from Miguel after the hook. Scoped receiver diagnostics are still needed.",
+    "poison_pummel": {
+      "late_y_200": "work/talon-baseline/repeat-drag-late/result.json",
+      "early_y_188": "work/talon-baseline/repeat-drag-early/result.json",
+      "outcome": "Y200 reaches node 10 at frame 212. Y188 also advances to node 10, dropping the native early repeat."
+    }
+  },
+  "diagnostic": {
+    "rom": "work/talon-line-candidates/probe/Candidate.nds",
+    "receiver_stage_offset": 16,
+    "repeat_marker_offset": 12,
+    "receiver_stages": ["kind match", "wrapper selected", "wrapper entered", "fresh registry", "class match", "config match", "positive HP", "reciprocal motion", "ground contact and conversion"]
+  },
+  "limits": [
+    "Each run staged a training opponent using a copied battery and disposable RAM.",
+    "The receiver observer used a separate instrumented ROM.",
+    "Rear and heavy clip drafts are not wired into the private candidate.",
+    "No player feel, campaign difficulty, or sound quality verdict."
+  ]
+}

@@ -13,12 +13,13 @@ branch. The first late Y starts three advancing slashes. The second hooks
 a light enemy across Miguel, with Back+Y selecting a nearby enemy behind.
 A heavy target gets two close stagger hits.
 
-Static research mapped the native branch, its Pursuit hook and the neighboring
-Poison Pummel repeat. See [Ground string nodes](TECHNICAL.md#ground-string-nodes).
-The uncommitted `tools/talon_line_art.py` draft defines private clips for the
-triple slash, front and rear hooks, and heavy double slash. It passed Python
-compilation. The native rig bake, candidate generation and in-engine checks
-are pending.
+The first private candidate `251bba58` routed the triple slash and front
+hook through the native pause branch. A copied-save run landed three slashes
+and one hook on the training target, and captured the sequence at native rate
+with mixed audio. The rear hook and heavy double are authored drafts. See
+[the Talon Line trial receipt](../reference/talon_line_trial.json) for
+candidate hashes and clips and [Ground string nodes](TECHNICAL.md#ground-string-nodes)
+for the input and receiver observations.
 
 ## Published build
 
@@ -43,17 +44,18 @@ records the runs, fixture limits and the earlier reused capture directory.
 
 ## Blockers and next exact action
 
-The November 29 kickoff reached the weekly usage stop at 98%. On resumption,
-adapt the `branch` fixture in `tools/relentless_pursuit_lab.py` for a baseline
-on explicit `build/version-0.44.0-final/Versioned.nds`. Use an isolated
-headless runner and a fresh copied battery from `work/playtest.json`.
-Capture Black Y, Y, Y, pause, Y, Y and Back+Y on the final press with bits
-23 and 24 toggled in disposable RAM. Log states, nodes, actions, contact
-clocks and queue direction. Check ordinary Y and a Pursuit continuation
-as controls. Use the observed branch and action timing to place the private
-clips and hooks. Bake the art draft and verify the clip seams, contact clocks,
-rear reach and native hit reset before qualifying light, rear and Conductor
-contacts separately. Heavy receiver selection remains open.
+Paused at the 85% five-hour usage checkpoint. In private candidate
+`5ba414b6`, the front hook still knocks the light target away. The
+diagnostic ROM at `work/talon-line-candidates/probe/Candidate.nds` records
+which receiver guard ran. The first probe stopped before gameplay. Run
+`python tools/talon_line_lab.py --rom work/talon-line-candidates/probe/Candidate.nds --out work/talon-baseline/probe-early-resume --tag talon-probe-early-resume --bit24 1 --fifth 188`.
+Read `private_state` on the hook contact. The receiver stage is at `+0x10`
+and the repeat marker at `+0x0C`. With both purchases owned, the combined
+candidate restores the late neutral hook at Y200. Y188 also reaches the
+hook, dropping the early Poison Pummel repeat.
+Back+Y reaches native state 47 with the original facing. Qualify a scoped
+rear route, rear-facing collision, Conductor double slash and cancellation
+before proposing an install.
 
 For the player's parallel trial on v0.44.0:
 

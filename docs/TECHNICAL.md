@@ -1792,8 +1792,35 @@ set. Pursuit already hooks the pause-next load at `0x020C3120` and selects
 the ordinary next node during its continuation. The neighbor Poison
 Pummel checks bit 24 at `0x020B5490` and shares the repeat limit and
 queued-direction checks above. Source is the exact v0.44.0 ARM9 table and
-disassembly. Actual late-Y timing, Back+Y routing and contact behavior
-still need input traces.
+disassembly.
+
+**Black Widowmaker input and Talon Line contact timing (v0.44.0 and
+private candidate `251bba58`, 2026-11-29, high confidence for the copied
+training fixture).** On v0.44.0, Y at frames 40, 79, 120 and 172 reaches
+node 9/action 66 at frame 172. The controller exits to idle at 194 and
+the node expires at 214. Back+Y at 200 enters state 47/action 5 with node
+9 retained and the original facing through at least action clock 14.
+Ordinary fifth Y can reach node 10/action 67 during the node lease. The
+private animation candidate records HP drops at frames 178, 190 and 202
+(Line clocks 3, 8 and 13), then 220 (Hook clock 4). Y at 200 buffers
+through recovery and enters node 10 at 212. Sources
+`work/talon-baseline/back-200/result.json` and
+`work/talon-baseline/art-first-200/result.json`. These runs staged the
+training target and used the native receiver reactions. A chained receiver
+observer recorded kind 4/result 4 on all three Line contacts and kind
+`0x1C`/result 4 on the Hook. Source
+`work/talon-baseline/receiver-observed/result.json`. With Poison Pummel
+owned, Y at 200 reaches the native repeat decision during the private
+17-sample Line and re-enters the attack. The same input reaches node 10
+on v0.44.0 after the shorter action ends. Source
+`work/talon-baseline/art-bit24/result.json`.
+
+**Poison Pummel timing control (2026-11-29, high confidence for the
+copied training input pair).** With both bits owned, parent Y188 repeats
+node 9. Private candidate `5ba414b6` sees Y200 advance to node 10 at
+frame 212 and hit at 220. Its clock-9 trigger also sends Y188 to node 10,
+so the early repeat still needs a scoped queue fix. See the
+[Talon Line receipt](../reference/talon_line_trial.json).
 
 **Relentless Pursuit baseline trace (v0.42.0, 2026-11-17, high confidence for these timings).** A copied-current-battery training fixture with Black Y at frames 40 and 79, R at 100 and fresh Y at 112 dealt actual HP damage at 44, 92 and 140; native dodge state53 began at 108 and the queued Y entered state46 at 126, advancing node6 to node7. The same occurred with shared Drill Kick and Enhanced Dodge bits both set or both cleared. Fresh Y at frame108, on actual dodge entry, likewise advanced to node7 and hit at 140; Y at 104, before actual dodge entry, produced no third contact. The target was initially positioned and its setup behavior held; these observations do not prove behavior against a live counter, ignored contacts, or the proposed replacement. Holding Down through the actual R transition entered roll state57; Y at 112 then entered native Drill Kick state49 and dealt HP damage. A fresh Y at 135, after the ordinary dodge and node expiry, entered node5 (a fresh string), with HP damage at 140. Source `work/pursuit-trace/trace-{280,0}-112/result.json`, `trace-280-104/result.json`, `trace-280-108/result.json`, `trace-280-112-down/result.json`, and `trace-280-135/result.json`.
 
