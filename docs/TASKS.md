@@ -5,13 +5,20 @@ workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
 
-The next player trial is Rundown in the existing Black Webbed Fury purchase.
-It extends a landed Power Dash with two grounded A follow-ups. The second
-light hit caused knockdown. The Conductor took one linked shoulder check
-and the player stopped through impact recovery. R entered native evade.
-Fresh Continue retained room 38, 3,842 XP and the three measured ability words.
-The release passed 853 tests across 113 modules. Traces, controls and footage
-are in [the Rundown receipt](../reference/rundown.json).
+The player approved starting Talon Line while they playtest Rundown on
+v0.44.0. Develop it as a private post-pass over the verified v0.44.0 ROM.
+Keep the player's launcher and battery on their normal playtest path.
+The existing Black Widowmaker purchase (bit 23, event 332) opens the pause
+branch. The first late Y starts three advancing slashes. The second hooks
+a light enemy across Miguel, with Back+Y selecting a nearby enemy behind.
+A heavy target gets two close stagger hits.
+
+Static research mapped the native branch, its Pursuit hook and the neighboring
+Poison Pummel repeat. See [Ground string nodes](TECHNICAL.md#ground-string-nodes).
+The uncommitted `tools/talon_line_art.py` draft defines private clips for the
+triple slash, front and rear hooks, and heavy double slash. It passed Python
+compilation. The native rig bake, candidate generation and in-engine checks
+are pending.
 
 ## Published build
 
@@ -36,6 +43,20 @@ records the runs, fixture limits and the earlier reused capture directory.
 
 ## Blockers and next exact action
 
+The November 29 kickoff reached the weekly usage stop at 98%. On resumption,
+adapt the `branch` fixture in `tools/relentless_pursuit_lab.py` for a baseline
+on explicit `build/version-0.44.0-final/Versioned.nds`. Use an isolated
+headless runner and a fresh copied battery from `work/playtest.json`.
+Capture Black Y, Y, Y, pause, Y, Y and Back+Y on the final press with bits
+23 and 24 toggled in disposable RAM. Log states, nodes, actions, contact
+clocks and queue direction. Check ordinary Y and a Pursuit continuation
+as controls. Use the observed branch and action timing to place the private
+clips and hooks. Bake the art draft and verify the clip seams, contact clocks,
+rear reach and native hit reset before qualifying light, rear and Conductor
+contacts separately. Heavy receiver selection remains open.
+
+For the player's parallel trial on v0.44.0:
+
 Launch `Play Spider-Man.cmd`, Continue in Black, land a ground Power Dash and
 tap A after each hit. Try the two-link knockdown against a light enemy and
 the single shoulder check against the Conductor. Check whether Miguel's
@@ -46,9 +67,8 @@ Conductor, Pier wall and R-cancel probes passed on the v0.44.0 composition.
 
 Try Relentless Pursuit second and Freefall from a high drop if time allows.
 Record the player's verdicts in ROADMAP and use them to decide what needs
-tuning. [Talon Line](ROADMAP.md#spider-man-2099-black-kit-the-hunter) is next
-in the ground slice when the player gives the go-ahead, followed by Shredder
-and Roof Pin. Apex Predator comes last.
+tuning. After Talon Line, the design order is Shredder, Roof Pin and then
+Apex Predator.
 
 Other open player work:
 

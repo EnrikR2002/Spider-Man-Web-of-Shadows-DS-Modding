@@ -17,7 +17,7 @@ says go; record every verdict in the [feedback log](#player-feedback-log).
 
 | # | Item | Status | Next step |
 |---|---|---|---|
-| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Rundown shipped in v0.44.0. [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) also awaits the player's verdict | Try Rundown against a mob and the Conductor |
+| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Rundown shipped in v0.44.0. [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) also awaits the player's verdict. Talon Line work started | Try Rundown against a mob and the Conductor, and trace Talon Line's native input branch in a private lab |
 | 2 | Taller 2099, scarlet webs, Hunter's Return and Talon Lift; retained Vortex/Conductor/Vitality | Shipped, agent-tested | Player plays and gives a verdict |
 | 3 | [Midnight Line](#midnight-line) full-route verdict | Shipped, agent-tested | Player replays the full route |
 | 4 | [Crane Row](#crane-row) full vertical route | Shipped, agent-tested | Player replays the full route |
@@ -683,6 +683,7 @@ Newest first. Record each new verdict here the day it is given.
 
 | Date / build | Player said | What it decided |
 |---|---|---|
+| 2026-11-29, v0.44.0 | Start Talon Line while I playtest. | Begin the private Talon Line candidate while the player tries the published build. |
 | 2026-11-17, v0.43.0 | Will test Relentless Pursuit later. Start Rundown now. | Rundown is the next 2099 slice. Pursuit feedback remains open. |
 | 2026-11-17, v0.42.0 | Implement the next 2099 skill, replacing Talon Pounce. | Relentless Pursuit is available in v0.43.0 for the player trial. The verdict is open. |
 | 2026-11-13, v0.42.0 | Agreed to try the ground evade follow-up and asked for a docs handoff before implementation. | Trial the one-dodge ground string follow-up in the same slot. Implement it in a new session. |

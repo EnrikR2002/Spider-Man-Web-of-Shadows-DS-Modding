@@ -1782,6 +1782,19 @@ forward (actor vfunc `+0xD0` facing test), so Y+back rejects; others accept at
 Y transition, which re-enters 46 and advances 16 -> 17 (the sweep). v0.2.1 hooks
 `0x020B5508` to jump to the accept path during an owned spin.
 
+**Black Widowmaker branch (v0.44.0, 2026-11-29, high confidence for
+static bytes).** The published table gives Black nodes 5, 6 and 7 actions
+55, 63 and 64. Node 7 normally goes to node 8 (action 65). With bit 23
+and the native pause test, it goes to node 9 (action 66) and then terminal
+node 10 (action 67). For prior state 46, `0x020C30FC`–`0x020C3104`
+require a motion clock of at least `0x10000`. Node 9 has its cancel byte
+set. Pursuit already hooks the pause-next load at `0x020C3120` and selects
+the ordinary next node during its continuation. The neighbor Poison
+Pummel checks bit 24 at `0x020B5490` and shares the repeat limit and
+queued-direction checks above. Source is the exact v0.44.0 ARM9 table and
+disassembly. Actual late-Y timing, Back+Y routing and contact behavior
+still need input traces.
+
 **Relentless Pursuit baseline trace (v0.42.0, 2026-11-17, high confidence for these timings).** A copied-current-battery training fixture with Black Y at frames 40 and 79, R at 100 and fresh Y at 112 dealt actual HP damage at 44, 92 and 140; native dodge state53 began at 108 and the queued Y entered state46 at 126, advancing node6 to node7. The same occurred with shared Drill Kick and Enhanced Dodge bits both set or both cleared. Fresh Y at frame108, on actual dodge entry, likewise advanced to node7 and hit at 140; Y at 104, before actual dodge entry, produced no third contact. The target was initially positioned and its setup behavior held; these observations do not prove behavior against a live counter, ignored contacts, or the proposed replacement. Holding Down through the actual R transition entered roll state57; Y at 112 then entered native Drill Kick state49 and dealt HP damage. A fresh Y at 135, after the ordinary dodge and node expiry, entered node5 (a fresh string), with HP damage at 140. Source `work/pursuit-trace/trace-{280,0}-112/result.json`, `trace-280-104/result.json`, `trace-280-108/result.json`, `trace-280-112-down/result.json`, and `trace-280-135/result.json`.
 
 **Native room return with a buffered Pursuit (private v0.43 candidate, 2026-11-17; high confidence for the observed transition).** Native pause-menu Return loaded room38 from training room70 while the continuation was armed. The old token persisted during scene teardown; a new player actor appeared at frame326 and the token cleared by frame332 on subsequent updates. No ground attack occurred between new-actor arrival and clearance. Source `work/pursuit-interrupt/room_return_final/result.json`; this is a staged training entry and native menu load, not a campaign door qualification.
