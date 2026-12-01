@@ -1873,6 +1873,61 @@ the isolated ARM harness and still let the Brute move from X117.28 at
 contact to X70.49 by frame 260 in-game. The cause of the missed stop
 remains open. Source `work/talon-baseline/victim-tick-front/result.json`.
 
+**Talon Line stop guard probe (2026-12-01, private `571cee8a`, high
+confidence for the staged Brute).** The pull lease reached its reciprocal
+motion guard at frame 222 and cleared before passing the enemy controller
+and reaction-state guard. The end-of-frame trace already shows state 49.
+It does not establish what the callback saw before clearing. The Brute
+slid from X117.89 to X85.76 by frame 240. Source
+`work/talon-baseline/lease-probe-front/result.json`.
+
+**Talon Line stop timing refinement (2026-12-01, private diagnostic,
+high confidence for the staged Brute).** The refined probe passed both
+the enemy controller pointer and actor backlink guards. The update
+callback read native state 48 (HurtFall) where the settled frame sample
+read 49 (HurtLand). The lease allowed 45 and 49, so it expired on the
+intermediate state before it could brake. Source
+`work/talon-baseline/lease-controller-front/result.json`.
+
+**Bounded Talon Line front hook (2026-12-01, private `11e9baad`, high
+confidence for one staged Brute).** Including the observed HurtFall 48
+transition kept the lease alive through the pull. The target received
+the hook at frame 220, crossed by frame 224, and held X447945 Q12 through
+recovery. Settled Miguel was at X466590 Q12, about 4.55 units away. The
+three preceding slash contacts at 178/190/202 also reduced HP. Source
+`work/talon-baseline/hurtfall-front/result.json`.
+
+**Talon Line automatic follow-up (2026-12-01, private rear-motion
+prototype, high confidence for the staged no-fifth control and static
+v0.44.0 instructions).** After the three contacts, controller `+0x93`
+reached 3 with the command queue empty. Native AttackBlocker at `0x020B5694`
+defaults to internal advance when the signed count exceeds 2. The staged
+string entered node 10 at 212 and hit at 220 with no fifth Y. It also
+advanced at 212 when Back+Y was first pressed at 214. These controls mean
+the earlier late-Y trace alone does not establish input-only hook entry.
+Sources `work/talon-baseline/rear-no-fifth/result.json` and
+`work/talon-baseline/rear-late-214/result.json`.
+
+Private `2168d16f` bypasses that internal default only for the live owned
+node 9 Line, after the native repeat decision. With no fifth input, it
+exited to idle at frame 212 with node 9 available through 231 and no hook
+contact. Source `work/talon-baseline/no-auto-control/result.json`.
+
+**Talon Line rear contact (2026-12-01, private observer `3c1fd5b9`, high
+confidence for the staged two-target fixture).** Back+Y214 entered native
+state 47/action 5 and bound the private rear clip. The distinct rear
+actor lost HP from 131072 to 120320, while the front actor held 98816 at
+the rear contact. The receiver recorded kind 19 (`0x13`), result 4. The
+rear actor moved away under that native hit. Source
+`work/talon-baseline/no-auto-back214/result.json`.
+
+**Bounded Talon Line rear hook (2026-12-01, private observer `9862989a`
+of candidate `d0df3459`, high confidence for the staged two-target
+fixture).** The scoped state 47 hit sent the rear Brute from X440085 to
+X472137 Q12, crossing Miguel at X460693 and stopping by frame 230. The
+target stayed at X472137 through frame 260. The front actor held 98816 HP
+during the rear hook. Source `work/talon-baseline/rear-pull-back214/result.json`.
+
 **Relentless Pursuit baseline trace (v0.42.0, 2026-11-17, high confidence for these timings).** A copied-current-battery training fixture with Black Y at frames 40 and 79, R at 100 and fresh Y at 112 dealt actual HP damage at 44, 92 and 140; native dodge state53 began at 108 and the queued Y entered state46 at 126, advancing node6 to node7. The same occurred with shared Drill Kick and Enhanced Dodge bits both set or both cleared. Fresh Y at frame108, on actual dodge entry, likewise advanced to node7 and hit at 140; Y at 104, before actual dodge entry, produced no third contact. The target was initially positioned and its setup behavior held; these observations do not prove behavior against a live counter, ignored contacts, or the proposed replacement. Holding Down through the actual R transition entered roll state57; Y at 112 then entered native Drill Kick state49 and dealt HP damage. A fresh Y at 135, after the ordinary dodge and node expiry, entered node5 (a fresh string), with HP damage at 140. Source `work/pursuit-trace/trace-{280,0}-112/result.json`, `trace-280-104/result.json`, `trace-280-108/result.json`, `trace-280-112-down/result.json`, and `trace-280-135/result.json`.
 
 **Native room return with a buffered Pursuit (private v0.43 candidate, 2026-11-17; high confidence for the observed transition).** Native pause-menu Return loaded room38 from training room70 while the continuation was armed. The old token persisted during scene teardown; a new player actor appeared at frame326 and the token cleared by frame332 on subsequent updates. No ground attack occurred between new-actor arrival and clearance. Source `work/pursuit-interrupt/room_return_final/result.json`; this is a staged training entry and native menu load, not a campaign door qualification.

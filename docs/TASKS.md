@@ -14,15 +14,16 @@ a light enemy across Miguel, with Back+Y selecting a nearby enemy behind.
 A heavy target gets two close stagger hits.
 
 Private candidates route the triple slash and front hook through the native
-pause branch. Copied-save runs confirm three slash contacts, one hook contact,
-and a grounded crossing of the training Brute. The first pull slid about 48
-units. A later player-tick stop reduced travel but still left the target about
-24 units behind Miguel. The extended input lease restores the early Poison
-Pummel repeat in the tested both-owned fixture. The rear hook and heavy
-double are authored drafts. See
+pause branch. Private `11e9baad` lands three slashes and a hook, bringing the
+training Brute across to a stop about 4.55 units behind settled Miguel. It
+preserves the early Poison Pummel repeat and the late hook with both
+purchases owned. R canceled after the first slash in the training run.
+The no-fifth control on `2168d16f` now exits after the three slashes.
+The `9862989a` observer of `d0df3459` also pulled the distinct rear Brute
+across Miguel and stopped it about 2.8 units in front. See
 [the Talon Line trial receipt](../reference/talon_line_trial.json) for
-candidate hashes and clips and [Ground string nodes](TECHNICAL.md#ground-string-nodes)
-for the input and receiver observations.
+hashes, controls and clips, and [Ground string nodes](TECHNICAL.md#ground-string-nodes)
+for the engine observations.
 
 ## Published build
 
@@ -47,20 +48,15 @@ records the runs, fixture limits and the earlier reused capture directory.
 
 ## Blockers and next exact action
 
-Paused at the five-hour usage checkpoint. Private `d812057e` passes the
-both-owned Y188/Y200 input checks and still slides the Brute roughly 47
-units. Instrument the velocity lease before tuning the impulse again. In the
-unbuilt scratch
-`work/talon_line_lease_probe.s`, remove the stage-10 write at `bound_clear`
-so the last passed guard remains visible. Build with
-`python work/talon_line_lease_probe.py --out work/talon-line-candidates/lease-probe`.
-Run the lab with that ROM and a fresh output/tag. Trace the actor and
-last passed guard at state `+0x28` over frames 218–240. The trial receipt
-records the guard map and the existing comparison. Once the Brute stops a
-few units behind Miguel, qualify both-owned Y188/Y200 and R on that ROM.
-Back+Y reaches native state 47 with the original facing. Qualify a scoped
-rear route, rear-facing collision, Conductor double slash and cancellation
-before proposing an install.
+Paused at the five-hour usage checkpoint. Start with the uninstrumented
+`work/talon-line-candidates/rear-pull/Candidate.nds` (`d0df3459`). Run
+`tools/talon_line_lab.py` with explicit ROM, separate fresh work output/tag
+and a copied configured save. Compare a front Y200 and a distinct rear
+`--back --fifth 214 --rear-target --rear-stage-frame 205 --rear-distance 4.5`
+trial to the receipt. Then repeat the no-fifth-in-window (`--fifth 290`),
+both-owned Y188/Y200 and R190 controls on that same hash. The
+Conductor two-slash route and advancing movement remain open. The rear
+hook still needs a native-rate presentation capture.
 
 For the player's parallel trial on v0.44.0:
 

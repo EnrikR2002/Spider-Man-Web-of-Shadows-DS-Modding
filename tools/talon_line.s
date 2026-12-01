@@ -8,6 +8,8 @@
  b think
  b repeat_gate
  b update_entry
+ b rear_selected
+ b no_auto_advance
 
 // At 02070484, r4 is the player motion and the native action-record result
 // is in r0. The saved native resource fields are at the same offsets used by
@@ -21,7 +23,12 @@ animation:
  mov r0,r4
  bl active
  cmp r0,#0
+ bne animation_route
+ mov r0,r4
+ bl rear_active
+ cmp r0,#0
  beq animation_out
+animation_route:
  sub r0,r0,#1
  add r0,r0,r0,lsl #1
  ldr r1,=ROUTES
@@ -46,6 +53,7 @@ contact:
  push {r3,r12}
  ldr r0,[r3]
  cmp r0,#HOOK_KIND
+ cmpne r0,#19
  bne contact_out
  mov r0,r2
  bl cell_ok
@@ -57,9 +65,19 @@ contact:
  beq contact_out
  ldr r0,[r2]
  ldr r0,[r0,#0x30]
+ ldr r1,[sp]
+ ldr r1,[r1]
+ cmp r1,#19
+ beq contact_rear
  bl active_committed
  cmp r0,#2
  bne contact_out
+ b contact_receive
+contact_rear:
+ bl rear_active_committed
+ cmp r0,#3
+ bne contact_out
+contact_receive:
  adr r4,receive_hook
 contact_out:
  pop {r3,r12}
@@ -316,6 +334,7 @@ bound_config:
  bne bound_clear
  ldr r0,[r0,#0x14]
  cmp r0,#45
+ cmpne r0,#48
  cmpne r0,#49
  bne bound_clear
  ldr r0,[r4,#0xe8]
@@ -333,7 +352,12 @@ bound_config:
  ldr r0,[r4,#0x30]
  bl active_committed
  cmp r0,#2
+ beq bound_active
+ ldr r0,[r4,#0x30]
+ bl rear_active_committed
+ cmp r0,#3
  bne bound_stop
+bound_active:
  ldr r0,[r5,#36]
  add r0,r0,#1
  str r0,[r5,#36]
@@ -388,6 +412,7 @@ think:
  sub sp,sp,#4
  mrs r8,cpsr
  mov r4,r0
+ bl rear_track
  ldr r5,=STATE
  ldr r0,[r4,#0x44]
  mov r6,r0
@@ -525,6 +550,244 @@ repeat_native:
  pop {r0-r3,r12,lr}
  cmp r5,#0
  b 0x020b54cc
+
+// The native repeat count increments on every authored contact. Three hits
+// would trip the native >2 auto-advance even with no Y queued. Only our
+// owned node9 phrase bypasses this automatic path; real queued input and the
+// native early Poison repeat have already been evaluated before this site.
+no_auto_advance:
+ push {r0-r3,r12,lr}
+ mrs r12,cpsr
+ ldr r0,[r8,#0x44]
+ bl ram_ok
+ cmp r0,#0
+ beq no_auto_native
+ ldr r0,[r8,#0x44]
+ ldr r0,[r0,#0x30]
+ bl active_committed
+ cmp r0,#1
+ bne no_auto_native
+ msr cpsr_f,r12
+ pop {r0-r3,r12,lr}
+ b 0x020b572c
+no_auto_native:
+ msr cpsr_f,r12
+ pop {r0-r3,r12,lr}
+ ldrb r0,[r8,#0x93]
+ lsl r0,r0,#24
+ asr r0,r0,#24
+ b 0x020b5698
+
+// Rear continuation token: armed only by the actual owned node9 phrase.
+// Keep it during native grounded recovery while node9 stays alive; evade,
+// hurt, form/room/owner change or expiry clear it. STATE+40..52 are private.
+rear_track:
+ push {r4-r8,lr}
+ mov r4,r0
+ bl rear_actor
+ mov r6,r0
+ ldr r5,=STATE
+ cmp r6,#0
+ beq rear_clear
+ ldr r7,[r6,#0x30]
+ mov r0,r7
+ bl active_committed
+ cmp r0,#1
+ bne rear_existing
+ str r6,[r5,#40]
+ str r4,[r5,#44]
+ ldr r0,[r6,#0xe8]
+ ldr r0,[r0,#-12]
+ str r0,[r5,#48]
+ mov r0,#1
+ str r0,[r5,#52]
+ b rear_track_done
+rear_existing:
+ ldr r0,[r5,#40]
+ cmp r0,r6
+ bne rear_clear
+ ldr r0,[r5,#44]
+ cmp r0,r4
+ bne rear_clear
+ ldr r0,[r6,#0xe8]
+ ldr r0,[r0,#-12]
+ ldr r1,[r5,#48]
+ cmp r0,r1
+ bne rear_clear
+ ldr r0,[r4,#0x80]
+ cmp r0,#9
+ bne rear_clear
+ ldrb r0,[r4,#0x90]
+ cmp r0,#0
+ beq rear_clear
+ ldr r0,[r5,#52]
+ cmp r0,#2
+ bne rear_wait
+ ldr r0,[r4,#0x14]
+ cmp r0,#47
+ beq rear_track_done
+ b rear_clear
+rear_wait:
+ cmp r0,#1
+ bne rear_clear
+ ldr r0,[r4,#0x14]
+ cmp r0,#0
+ cmpne r0,#1
+ cmpne r0,#4
+ cmpne r0,#6
+ beq rear_track_done
+rear_clear:
+ mov r0,#0
+ str r0,[r5,#40]
+ str r0,[r5,#52]
+rear_track_done:
+ pop {r4-r8,pc}
+
+// Entered after the native Back+Y decision has consumed Y; no interception of
+// other directions, inputs, state choice or native recovery. Replay overwritten
+// add sp and branch to native return state47.
+rear_selected:
+ push {r0-r4,r6,r7,r12,lr}
+ sub sp,sp,#4
+ mrs r7,cpsr
+ ldr r4,=STATE
+ ldr r0,[r4,#52]
+ cmp r0,#1
+ bne rear_selected_out
+ ldr r0,[r4,#44]
+ cmp r0,r8
+ bne rear_selected_out
+ mov r0,r8
+ bl rear_actor
+ ldr r1,[r4,#40]
+ cmp r0,r1
+ cmpne r0,#0
+ bne rear_selected_out
+ cmp r0,#0
+ beq rear_selected_out
+ ldr r1,[r0,#0xe8]
+ ldr r1,[r1,#-12]
+ ldr r2,[r4,#48]
+ cmp r1,r2
+ bne rear_selected_out
+ ldr r1,[r8,#0x80]
+ cmp r1,#9
+ bne rear_selected_out
+ ldrb r1,[r8,#0x90]
+ cmp r1,#0
+ beq rear_selected_out
+ mov r0,#2
+ str r0,[r4,#52]
+rear_selected_out:
+ msr cpsr_f,r7
+ add sp,sp,#4
+ pop {r0-r4,r6,r7,r12,lr}
+ add sp,sp,#0x30
+ b 0x020b6bc8
+
+// r0=controller -> validated current owned Black player or 0.
+rear_actor:
+ push {r4-r6,lr}
+ mov r4,r0
+ bl ram_ok
+ cmp r0,#0
+ beq rear_actor_no
+ ldr r0,[r4]
+ ldr r1,=0x021352a4
+ cmp r0,r1
+ bne rear_actor_no
+ ldr r5,[r4,#0x44]
+ mov r0,r5
+ bl ram_ok
+ cmp r0,#0
+ beq rear_actor_no
+ ldr r0,[r5]
+ ldr r1,=0x0212e3f0
+ cmp r0,r1
+ bne rear_actor_no
+ ldr r0,[r5,#0x34]
+ cmp r0,#1
+ bne rear_actor_no
+ ldr r6,[r5,#0xe8]
+ ldr r0,=0x0200000c
+ cmp r6,r0
+ blo rear_actor_no
+ mov r0,r6
+ bl ram_ok
+ cmp r0,#0
+ beq rear_actor_no
+ ldr r0,[r6]
+ tst r0,#0x800000
+ beq rear_actor_no
+ ldr r6,[r5,#0x30]
+ mov r0,r6
+ bl ram_ok
+ cmp r0,#0
+ beq rear_actor_no
+ ldr r0,[r6]
+ cmp r0,r5
+ bne rear_actor_no
+ ldr r0,[r6,#0x1f8]
+ cmp r0,r4
+ bne rear_actor_no
+ mov r0,r5
+ pop {r4-r6,pc}
+rear_actor_no:
+ mov r0,#0
+ pop {r4-r6,pc}
+
+// Return route index3 only for our accepted state47 continuation/action5.
+rear_active:
+ mov r3,#0
+ b rear_active_common
+rear_active_committed:
+ mov r3,#1
+rear_active_common:
+ push {r4-r8,lr}
+ mov r7,r3
+ mov r4,r0
+ bl ram_ok
+ cmp r0,#0
+ beq rear_inactive
+ ldr r5,[r4,#0x1f8]
+ mov r0,r5
+ bl rear_actor
+ cmp r0,#0
+ beq rear_inactive
+ ldr r6,=STATE
+ ldr r1,[r6,#52]
+ cmp r1,#2
+ bne rear_inactive
+ ldr r1,[r6,#40]
+ cmp r1,r0
+ bne rear_inactive
+ ldr r1,[r6,#44]
+ cmp r1,r5
+ bne rear_inactive
+ ldr r1,[r0,#0x30]
+ cmp r1,r4
+ bne rear_inactive
+ ldr r0,[r0,#0xe8]
+ ldr r0,[r0,#-12]
+ ldr r1,[r6,#48]
+ cmp r0,r1
+ bne rear_inactive
+ ldr r0,[r5,#0x14]
+ cmp r0,#47
+ bne rear_inactive
+ ldr r0,[r5,#0x80]
+ cmp r0,#9
+ bne rear_inactive
+ cmp r7,#0
+ ldreq r0,[r4,#0x258]
+ ldrne r0,[r4,#0x254]
+ cmp r0,#5
+ moveq r0,#3
+ movne r0,#0
+ pop {r4-r8,pc}
+rear_inactive:
+ mov r0,#0
+ pop {r4-r8,pc}
 
 // r0=motion; returns 1 for node9/action66, 2 for node10/action67,
 // otherwise 0. Validate reciprocal player and controller pointers first.

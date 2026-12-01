@@ -21,15 +21,15 @@ class Runtime(unittest.TestCase):
     def fixture(self, node=9, action=66, form=1, owned=True, state=46):
         p = ArmProbe()
         p.code(self.at, self.code)
-        for i in range(10): p.put(0x021a0080+4*i,0)
+        for i in range(16): p.put(0x021a0080+4*i,0)
         for at, value in ((self.hero, 0x0212e3f0), (self.hero+0x30, self.motion),
             (self.hero+0x34, form), (self.hero+0xe8, self.stats),
             (self.stats-12, 65), (self.stats, 1 << 23 if owned else 0), (self.motion, self.hero),
             (self.motion+0x258, action), (self.motion+0x1f8, self.ctl),
             (self.ctl, 0x021352a4), (self.ctl+0x44, self.hero),
-            (self.ctl+0x14, state), (self.ctl+0x2c, 0), (self.ctl+0x80, node)):
+            (self.ctl+0x14, state), (self.ctl+0x2c, 0), (self.ctl+0x80, node), (self.ctl+0x90, 10)):
             p.put(at, value)
-        for i in range(6): p.put(self.routes+4*i, 6000+i)
+        for i in range(9): p.put(self.routes+4*i, 6000+i)
         for off in (0x2c, 0x38, 0x3c): p.put(self.stack+off, 12)
         return p
 
@@ -58,7 +58,7 @@ class Runtime(unittest.TestCase):
                           (self.hero+0x30,self.motion+4), (self.hero+0xe8,0),
                           (self.ctl,0), (self.ctl+0x44,self.hero+4)):
             with self.subTest(at=at):
-                p=self.fixture(); p.put(self.hero+4, 0); p.put(at,value)
+                p=self.fixture(); p.put(self.hero+4, 0); p.put(self.motion+4,0); p.put(at,value)
                 self.assertEqual(self.route(p), [12]*3)
 
     def test_late_neutral_is_continuation_early_is_native_repeat(self):
@@ -86,6 +86,65 @@ class Runtime(unittest.TestCase):
             if state==63:self.assertEqual(p.get(0x021a0080+12),0)
             # A directional press must not be newly classified as late.
             if held:self.assertEqual(p.get(0x021a0080+12),0)
+
+    def test_rear_route_requires_owned_live_node9_and_actual_native_back_decision(self):
+        p=self.fixture();p.put(self.motion+0x254,66)
+        p.put(0x02145a48,0);p.put(0x02145a4a,0);p.put(0x02145a4e,0)
+        def think():
+            regs=list(range(16));regs[0]=self.ctl;regs[13:16]=[self.stack,0x03000000,self.at+8]
+            p.run(regs,0x1f,{0x021b0200},{})
+        think();self.assertEqual(p.get(0x021a0080+52),1)
+        p.put(self.ctl+0x14,0);think();self.assertEqual(p.get(0x021a0080+52),1)
+        regs=list(range(16));regs[8]=self.ctl;regs[13:16]=[self.stack,0x03000000,self.at+20]
+        out,flags,pc=p.run(regs,0xa000001f,{0x020b6bc8},{})
+        self.assertEqual(out[:13],regs[:13]);self.assertEqual(out[13],self.stack+0x30)
+        self.assertEqual((flags,pc),(0xa000001f,0x020b6bc8));self.assertEqual(p.get(0x021a0080+52),2)
+        p.put(self.ctl+0x14,47);p.put(self.motion+0x258,5)
+        self.assertEqual(self.route(p),[6006,6007,6008])
+        p.put(self.ctl+0x14,53);think();self.assertEqual(p.get(0x021a0080+52),0)
+        for off in (0x2c,0x38,0x3c):p.put(self.stack+off,12)
+        self.assertEqual(self.route(p),[12,12,12])
+
+    def test_rear_origin_excludes_unowned_red_expired_or_dodge(self):
+        for changes in ({'owned':False},{'form':0},{'node':7,'action':64}):
+            p=self.fixture(**changes);p.put(self.motion+0x254,changes.get('action',66))
+            p.put(0x02145a48,0);p.put(0x02145a4a,0);p.put(0x02145a4e,0)
+            regs=list(range(16));regs[0]=self.ctl;regs[13:16]=[self.stack,0x03000000,self.at+8]
+            p.run(regs,0x1f,{0x021b0200},{})
+            self.assertEqual(p.get(0x021a0080+52),0)
+        for state,timer in ((53,10),(0,0),(63,10)):
+            p=self.fixture(state=state);p.put(self.ctl+0x90,timer)
+            p.put(0x021a0080+40,self.hero);p.put(0x021a0080+44,self.ctl)
+            p.put(0x021a0080+48,65);p.put(0x021a0080+52,1)
+            regs=list(range(16));regs[0]=self.ctl;regs[13:16]=[self.stack,0x03000000,self.at+8]
+            p.run(regs,0x1f,{0x021b0200},{})
+            self.assertEqual(p.get(0x021a0080+52),0)
+
+    def test_rear_kind_is_hooked_only_for_owned_confirmed_state47(self):
+        for owned,phase,state,kind,expected in ((True,2,47,19,True),
+                (False,2,47,19,False),(True,1,47,19,False),
+                (True,2,46,19,False),(True,2,47,0x1c,False)):
+            with self.subTest(owned=owned,phase=phase,state=state,kind=kind):
+                p=self.fixture(state=state,owned=owned);p.put(self.motion+0x254,5)
+                p.put(self.motion+0x258,99);p.put(0x02210000,kind);p.put(0x027ef000,self.hero)
+                for a,v in ((0x021a0080+40,self.hero),(0x021a0080+44,self.ctl),
+                            (0x021a0080+48,65),(0x021a0080+52,phase)):p.put(a,v)
+                regs=list(range(16));regs[2:5]=[0x027ef000,0x02210000,0x021b2000]
+                regs[13:16]=[self.stack,0x03000000,self.at+4]
+                out,flags,pc=p.run(regs,0xa000001f,{0x021b0100},{})
+                self.assertEqual((out[4]!=0x021b2000),expected)
+                self.assertEqual(out[:4],regs[:4]);self.assertEqual(flags,0xa000001f)
+                self.assertEqual(pc,0x021b0100)
+
+    def test_no_automatic_advance_only_owned_node9(self):
+        for kw,stop in (({},0x020b572c),({'owned':False},0x020b5698),
+                        ({'form':0},0x020b5698),({'node':7,'action':64},0x020b5698)):
+            p=self.fixture(**kw);p.put(self.motion+0x254,kw.get('action',66));p.put(self.ctl+0x90,0x0300000a)
+            regs=list(range(16));regs[8]=self.ctl;regs[13:16]=[self.stack,0x03000000,self.at+24]
+            out,flags,pc=p.run(regs,0xa000001f,{0x020b572c,0x020b5698},{})
+            self.assertEqual(pc,stop);self.assertEqual(flags,0xa000001f)
+            self.assertEqual(out[1:15],regs[1:15])
+            self.assertEqual(out[0],regs[0] if stop==0x020b572c else 3)
 
     def test_contact_hook_leaves_unrelated_contacts_and_routes_untouched(self):
         info, cell, old = 0x02210000, 0x02212000, 0x021b2000
@@ -128,9 +187,10 @@ class Runtime(unittest.TestCase):
             self.assertEqual(p.get(record+4),expected)
 
     def test_drag_lease_stops_after_crossing_or_interruption(self):
-        for x,state,live,expected,victim_tick in ((0,46,True,0xffffc000,False),
-                (-0x3000,46,True,0,False), (-0x3000,46,True,0,True),
-                (0,63,True,0,False), (0,46,False,0xffffc000,False)):
+        for x,state,live,expected,victim_tick,enemy_state in ((0,46,True,0xffffc000,False,49),
+                (-0x3000,46,True,0,False,49), (-0x3000,46,True,0,True,49),
+                (-0x3000,46,True,0,True,48), (0,63,True,0,False,49),
+                (0,46,False,0xffffc000,False,49)):
             with self.subTest(x=x,state=state,live=live):
                 p=self.fixture(node=10,action=67,state=state)
                 p.put(self.motion+0x254,67);p.put(self.motion+0x7c,0);p.put(self.motion+0x160,0)
@@ -138,7 +198,7 @@ class Runtime(unittest.TestCase):
                 for at,value in ((enemy,0x021301d0),(enemy+0x40,0x02137840),
                     (enemy+0x30,em),(enemy+0x44,100),(enemy+0x18,0xffffc000),
                     (em,enemy),(em+0x1f8,ec),(em+0x7c,x & 0xffffffff),
-                    (em+0x160,0),(ec+0x44,enemy),(ec+0x14,49),
+                    (em+0x160,0),(ec+0x44,enemy),(ec+0x14,enemy_state),
                     (0x021a0080+16,enemy),(0x021a0080+20,em),
                     (0x021a0080+24,0xffffc000),(0x021a0080+28,65),
                     (0x021a0080+32,self.hero),(0x021a0080+36,0)):
@@ -149,6 +209,23 @@ class Runtime(unittest.TestCase):
                 out,flags,pc=p.run(regs,0xa000001f,{0x021b0300},{0x02152c68:fresh})
                 self.assertEqual(out[:15],regs[:15]);self.assertEqual(flags,0xa000001f)
                 self.assertEqual(pc,0x021b0300);self.assertEqual(p.get(enemy+0x18),expected)
+
+    def test_drag_lease_survives_native_hurtfall_before_stop(self):
+        p=self.fixture(node=10,action=67);enemy,motion,ctl=0x02220000,0x02221000,0x02222000
+        for at,value in ((enemy,0x021301d0),(enemy+0x40,0x02137840),(enemy+0x44,100),
+            (enemy+0x30,motion),(enemy+0x18,0xffffc000),(motion,enemy),(motion+0x1f8,ctl),
+            (motion+0x7c,0x4000),(motion+0x160,0),(ctl+0x44,enemy),
+            (self.motion+0x254,67),(self.motion+0x7c,0),(self.motion+0x160,0),
+            (0x021a0080+16,enemy),(0x021a0080+20,motion),(0x021a0080+24,0xffffc000),
+            (0x021a0080+28,65),(0x021a0080+32,self.hero),(0x021a0080+36,0)):
+            p.put(at,value)
+        def fresh(q,r,c):r[0]=int(r[0]==enemy);return c
+        for enemy_state,x,expected in ((45,0x4000,enemy),(48,0x1000,enemy),(49,-0x3000,0)):
+            p.put(ctl+0x14,enemy_state);p.put(motion+0x7c,x & 0xffffffff)
+            regs=list(range(16));regs[4]=enemy;regs[13:16]=[self.stack,0x03000000,self.at+16]
+            p.run(regs,0x1f,{0x021b0300},{0x02152c68:fresh})
+            self.assertEqual(p.get(0x021a0080+16),expected)
+        self.assertEqual(p.get(enemy+0x18),0)
 
     def test_lease_stop_preserves_opposite_velocity(self):
         p=self.fixture(node=10,action=67);enemy,motion,ctl=0x02220000,0x02221000,0x02222000

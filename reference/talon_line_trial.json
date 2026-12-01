@@ -88,12 +88,59 @@
     "packer": "work/talon_line_lease_probe.py",
     "stage_state_offset": 40,
     "stages": ["owner or victim tick", "fresh registry", "config match", "positive HP", "reciprocal motion", "reaction state 45 or 49", "room match", "active node 10", "stop"],
-    "pending": "Remove the stage-10 write at bound_clear before building so it does not overwrite the last passed guard."
+    "result": "work/talon-baseline/lease-probe-front/result.json",
+    "outcome": "The stage-10 write was removed for the private probe, which stopped at stage 5. The refined controller probe found transient HurtFall state 48."
+  },
+  "hurtfall_stop_trial": {
+    "rom_sha256": "11e9baade602a943ad84605b0495197529143ed0618a5b23577403c117b528e9",
+    "controller_probe": "work/talon-baseline/lease-controller-front/result.json",
+    "front": "work/talon-baseline/hurtfall-front/result.json",
+    "early_y_188": "work/talon-baseline/hurtfall-early/result.json",
+    "late_y_200": "work/talon-baseline/hurtfall-late/result.json",
+    "cancel_r_190": "work/talon-baseline/hurtfall-cancel/result.json",
+    "native_rate_mixed_clip": "work/talon-baseline/hurtfall-capture/native-rate.mp4",
+    "damage_frames": [178, 190, 202, 220],
+    "stop_frame": 224,
+    "settled_target_x_q12": 447945,
+    "settled_player_x_q12": 466590,
+    "outcome": "Allowing intermediate HurtFall state 48 keeps the lease active. The Brute stops about 4.55 game units behind settled Miguel. Both-owned early Y188 and late Y200 pass. R190 enters evade state 53 after the first slash, with no further HP contacts. The source and copied battery stayed byte-identical."
+  },
+  "fifth_input_trial": {
+    "previous_no_fifth": "work/talon-baseline/rear-no-fifth/result.json",
+    "rom_sha256": "2168d16f3bc63c450d10296cad7dd03a3c3be96dc8ef73de9f00a010c61e04ee",
+    "no_fifth_control": "work/talon-baseline/no-auto-control/result.json",
+    "outcome": "The owned three-slash Line exits to idle at 212 with node 9 available through frame 231. An absent fifth Y produces no node 10 or hook contact."
+  },
+  "rear_contact_trial": {
+    "instrumented_rom_sha256": "3c1fd5b9dcef66863ce700262619f7f816e6444f42b0dd59122ef543332500ab",
+    "result": "work/talon-baseline/no-auto-back214/result.json",
+    "input_frame": 214,
+    "native_state": 47,
+    "native_action": 5,
+    "receiver_kind": 19,
+    "receiver_result": 4,
+    "rear_hp": [131072, 120320],
+    "front_hp_at_hook": 98816,
+    "outcome": "Private rear clip hit the staged rear actor. The native hit moved it away."
+  },
+  "rear_pull_trial": {
+    "rom_sha256": "d0df3459daff30d9216cabe76a935a9db62822ff8dc8ae8a6e6c8b5e4946779b",
+    "instrumented_rom_sha256": "9862989a6251e7fa565741af48d4c1bafef81340be874751d629b58fe8fb8955",
+    "result": "work/talon-baseline/rear-pull-back214/result.json",
+    "rear_config": "0x02137840",
+    "rear_fixture_frame_and_distance": [205, 4.5],
+    "hook_frame": 222,
+    "stop_frame": 230,
+    "target_x_q12": [440085, 472137],
+    "player_x_q12_at_stop": 460693,
+    "rear_hp": [131072, 120320],
+    "front_hp_at_hook": 98816,
+    "outcome": "The rear actor crosses and stops about 2.8 game units in front of Miguel. The source and copied battery stayed unchanged. The underlying candidate passed 18 runtime and four scope checks. The final uninstrumented input and presentation controls remain open."
   },
   "limits": [
     "Each run staged a training opponent using a copied battery and disposable RAM.",
     "The receiver observer used a separate instrumented ROM.",
-    "Rear and heavy clip drafts are not wired into the private candidate.",
+    "The heavy motion remains an unbound draft. Rear presentation still needs a native-rate recording.",
     "No player feel, campaign difficulty, or sound quality verdict."
   ]
 }

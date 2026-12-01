@@ -1,5 +1,6 @@
 """Private Talon Line native rig and contact-carrier invariants."""
 
+import hashlib
 import unittest
 from pathlib import Path
 from tools import spider2099, talon_line_art as art
@@ -78,6 +79,22 @@ class NativeBake(unittest.TestCase):
         self.assertGreater(points[0][1], points[1][1] + 0.5)
         self.assertGreater(points[2][1], points[1][1] + 0.3)
         self.assertGreater(points[3][2], points[4][2] + 3.0)
+
+    def test_rear_contact_reaches_behind_without_breaking_front_assets(self):
+        rig = Rig(Sca.parse(self.blobs[self.names.index("spd_Idle.sca")]), self.parents)
+        for frame in (3, 4, 5):
+            _, positions = rig.pose(art.BACK, frame).fk()
+            self.assertLess(positions[9][2] - positions[1][2], -1.0)
+        pinned = {
+            "zz_TL_Line.sca": "e21118890fe106c59a5826c05a9d7f79beea796de8c40fed71b088b045952f6c",
+            "zz_TL_Line.gmb": "e92098e8c4106867d6bc4c91f401d12a9570f1dfb4531a7550335c3613c5e731",
+            "zz_TL_Line.gab": "9793acd4644cfa2ce7f28fd3b4eeca6814f75829aac4983522fe7f7a4b0cbb71",
+            "zz_TL_Hook.sca": "3bbaa22cbcff04752c652dbd38334ae267aa6e21be37c9fc8ed3e870d7cd967d",
+            "zz_TL_Hook.gmb": "6c4872a393d60dde658ed41031eba8cbba8b95d0a30d5187fa32a99f254da202",
+            "zz_TL_Hook.gab": "1e341e09cda5cc0c2001a625043c1fa7e55a66ffc7d04d29eb500bc069aee606",
+        }
+        for name, digest in pinned.items():
+            self.assertEqual(hashlib.sha256(self.assets[name]).hexdigest(), digest)
 
     def test_contact_carrier_and_events(self):
         for part, clip, contacts, strikes in zip(

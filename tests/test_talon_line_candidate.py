@@ -7,6 +7,22 @@ from pathlib import Path
 from tools import spider2099, talon_line as build, tasm_kit as kit, wos_tool as w
 
 
+class OptionalRoutes(unittest.TestCase):
+    def test_appending_optional_routes_preserves_existing_triplet_indices(self):
+        parts = ("Line", "Hook", "Back", "Heavy")
+        names = ["unrelated"] + [
+            f"zz_TL_{part}.{ext}" for part in parts for ext in ("sca", "gmb", "gab")
+        ]
+        front = build.route_records(names)
+        optional = build.route_records(names, parts)
+        self.assertEqual(front, optional[: len(front)])
+        self.assertEqual(struct.unpack("<12I", optional), tuple(range(1, 13)))
+        with self.assertRaises(ValueError):
+            build.route_records(names, ("Back", "Back"))
+        with self.assertRaises(ValueError):
+            build.route_records(names, ("Unknown",))
+
+
 @unittest.skipUnless(build.PARENT_PATH.exists(), "private v0.44.0 parent missing")
 class Candidate(unittest.TestCase):
     @classmethod
@@ -37,14 +53,14 @@ class Candidate(unittest.TestCase):
         names, _ = spider2099.resources(self.result)
         rt = self.report["runtime"]
         off = kit.SOURCE + rt["routes"] - kit.TARGET
-        actual = struct.unpack_from("<6I", arm, off)
+        actual = struct.unpack_from(f"<{3*len(build.PARTS)}I", arm, off)
         expected = tuple(
             names.index(f"zz_TL_{p}.{e}")
             for p in build.PARTS
             for e in ("sca", "gmb", "gab")
         )
         self.assertEqual(actual, expected)
-        self.assertEqual(len(rt["hooks"]), 5)
+        self.assertEqual(len(rt["hooks"]), len(build.HOOKS))
         self.assertEqual(rt["values"]["HOOK_KIND"], 0x1C)
         self.assertEqual(rt["values"]["OLD_UPDATE"], 0x0217AA6C)
         self.assertEqual(

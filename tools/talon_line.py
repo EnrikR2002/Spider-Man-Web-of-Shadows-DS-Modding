@@ -26,10 +26,27 @@ HOOKS = (
     (0x020B4888, 0xEA031876, False),
     (0x020B54C8, 0xE3550000, False),
     (0x02073B60, 0xEA041BC1, False),
+    (0x020B6BC4, 0xE28DD030, False),
+    (0x020B5694, 0xE1D809D3, False),
 )
-STATE_BYTES = 40
-PARTS = ("Line", "Hook")
+STATE_BYTES = 64
+PARTS = ("Line", "Hook", "Back")
 HOOK_KIND = 0x1C  # Observed accepted native node10/action67 contact.
+
+
+def route_records(names, parts=PARTS):
+    """Pack private triplets in explicit order; optional routes stay unbound."""
+    if len(set(parts)) != len(parts) or any(part not in art.PARTS for part in parts):
+        raise ValueError("Unknown or duplicate Talon Line route")
+    if len(set(names)) != len(names):
+        raise ValueError("Resource names must be unique")
+    return b"".join(
+        struct.pack(
+            "<3I",
+            *(names.index(f"zz_TL_{part}.{ext}") for ext in ("sca", "gmb", "gab")),
+        )
+        for part in parts
+    )
 
 
 def verify_arm_scope(old, new, data, added_count):
@@ -91,15 +108,7 @@ def apply_rom(rom):
     rt.end, rt.data = len(arm) - 36, bytearray()
     rt.start = kit.TARGET + rt.end - kit.SOURCE
     state = rt.alloc(bytes(STATE_BYTES))
-    routes = rt.alloc(
-        b"".join(
-            struct.pack(
-                "<3I",
-                *(names.index(f"zz_TL_{part}.{ext}") for ext in ("sca", "gmb", "gab")),
-            )
-            for part in PARTS
-        )
-    )
+    routes = rt.alloc(route_records(names))
     entry = rt.alloc()
     values = {
         "ROUTES": routes,
