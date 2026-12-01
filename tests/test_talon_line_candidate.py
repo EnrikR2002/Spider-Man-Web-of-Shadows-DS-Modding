@@ -44,8 +44,12 @@ class Candidate(unittest.TestCase):
             for e in ("sca", "gmb", "gab")
         )
         self.assertEqual(actual, expected)
-        self.assertEqual(len(rt["hooks"]), 4)
+        self.assertEqual(len(rt["hooks"]), 5)
         self.assertEqual(rt["values"]["HOOK_KIND"], 0x1C)
+        self.assertEqual(rt["values"]["OLD_UPDATE"], 0x0217AA6C)
+        self.assertEqual(
+            [h["site"] for h in rt["hooks"]], [item[0] for item in build.HOOKS]
+        )
         state_offset = kit.SOURCE + rt["state"] - kit.TARGET
         self.assertEqual(
             arm[state_offset : state_offset + build.STATE_BYTES],

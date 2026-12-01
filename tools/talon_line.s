@@ -7,6 +7,7 @@
  b contact
  b think
  b repeat_gate
+ b update_entry
 
 // At 02070484, r4 is the player motion and the native action-record result
 // is in r0. The saved native resource fields are at the same offsets used by
@@ -77,6 +78,12 @@ receive_hook:
  mov r6,r2
  mov r7,r3
  sub r8,r5,#8
+ // A single lease owns one collision. Other victims keep the native hit.
+ ldr r0,=STATE
+ ldr r0,[r0,#16]
+ cmp r0,#0
+ cmpne r0,r8
+ bne receive_native
  mov r0,r8
  bl 0x02152c68
  cmp r0,#0
@@ -139,7 +146,70 @@ copy_contact:
  mov r1,r5
  mov r2,r6
  add r3,sp,#0x10
- b receive_call
+ ldr r12,[r5]
+ ldr r12,[r12,#0x40]
+ blx r12
+ // Only an accepted, still-live light receiver gets a bounded physical pull.
+ // Native collision owns position and no victim identity is retained.
+ ldr r0,[r4]
+ cmp r0,#4
+ bne receive_return
+ sub r0,r5,#8
+ bl 0x02152c68
+ cmp r0,#0
+ beq receive_return
+ sub r0,r5,#8
+ ldr r1,[r0,#0x44]
+ cmp r1,#0
+ ble receive_return
+ ldr r1,[r0,#0x30]
+ cmp r1,r8
+ bne receive_return
+ ldr r1,[r8]
+ cmp r1,r0
+ bne receive_return
+ ldr r0,[r6]
+ bl ram_ok
+ cmp r0,#0
+ beq receive_return
+ ldr r0,[r6]
+ ldr r1,[r0,#0x30]
+ mov r0,r1
+ bl ram_ok
+ cmp r0,#0
+ beq receive_return
+ ldr r1,[r6]
+ ldr r1,[r1,#0x30]
+ ldr r2,[r1]
+ ldr r0,[r6]
+ cmp r2,r0
+ bne receive_return
+ ldr r0,[r1,#0x7c]
+ ldr r1,[r1,#0x160]
+ add r0,r0,r1
+ ldr r1,[r8,#0x7c]
+ ldr r2,[r8,#0x160]
+ add r1,r1,r2
+ cmp r0,r1
+ movgt r1,#0x4000
+ movlt r1,#0x4000
+ rsblt r1,r1,#0
+ beq receive_return
+ sub r0,r5,#8
+ str r1,[r0,#0x18]
+ // A short lease bounds this one accepted victim's native-physics slide.
+ ldr r2,=STATE
+ str r0,[r2,#16]
+ str r8,[r2,#20]
+ str r1,[r2,#24]
+ ldr r0,[r6]
+ str r0,[r2,#32]
+ ldr r0,[r0,#0xe8]
+ ldr r0,[r0,#-12]
+ str r0,[r2,#28]
+ mov r0,#0
+ str r0,[r2,#36]
+ b receive_return
 receive_native:
  ldr r0,[sp,#0x98]
  str r0,[sp]
@@ -151,7 +221,162 @@ receive_call:
  ldr r12,[r5]
  ldr r12,[r12,#0x40]
  blx r12
+receive_return:
  add sp,sp,#0x80
+ pop {r4-r8,pc}
+
+// Run at the established player update hook. Revalidate registry identity,
+// actor/motion/config and room before touching the lease. Never move positions.
+update_entry:
+ push {r0-r8,r12,lr}
+ sub sp,sp,#4
+ mrs r8,cpsr
+ mov r0,r4
+ bl bound_drag
+ msr cpsr_f,r8
+ add sp,sp,#4
+ pop {r0-r8,r12,lr}
+ b OLD_UPDATE
+
+bound_drag:
+ push {r4-r8,lr}
+ mov r4,r0
+ ldr r5,=STATE
+ ldr r6,[r5,#16]
+ cmp r6,#0
+ beq bound_done
+ ldr r0,[r5,#32]
+ cmp r0,r4
+ beq bound_owner
+ // The victim can continue moving while the player is in hitstop; inspect
+ // on its own update too, but only through the validated current owner.
+ cmp r6,r4
+ bne bound_foreign
+ mov r4,r0
+ mov r0,r4
+ bl ram_ok
+ cmp r0,#0
+ beq bound_clear
+ ldr r0,[r4]
+ ldr r1,=0x0212e3f0
+ cmp r0,r1
+ bne bound_clear
+ b bound_owner
+bound_foreign:
+ // Character::Update is shared; foreign NPC ticks cannot clear our lease.
+ // A different valid player actor indicates scene/actor replacement.
+ mov r0,r4
+ bl ram_ok
+ cmp r0,#0
+ beq bound_done
+ ldr r0,[r4]
+ ldr r1,=0x0212e3f0
+ cmp r0,r1
+ bne bound_done
+ b bound_clear
+bound_owner:
+ mov r0,r6
+ bl 0x02152c68
+ cmp r0,#0
+ beq bound_clear
+ ldr r0,[r6]
+ ldr r1,=0x021301d0
+ cmp r0,r1
+ bne bound_clear
+ ldr r0,[r6,#0x40]
+ ldr r1,=0x02137840
+ cmp r0,r1
+ beq bound_config
+ ldr r1,=0x0215a430
+ cmp r0,r1
+ bne bound_clear
+bound_config:
+ ldr r0,[r6,#0x44]
+ cmp r0,#0
+ ble bound_clear
+ ldr r7,[r6,#0x30]
+ ldr r0,[r5,#20]
+ cmp r7,r0
+ bne bound_clear
+ mov r0,r7
+ bl ram_ok
+ cmp r0,#0
+ beq bound_clear
+ ldr r0,[r7]
+ cmp r0,r6
+ bne bound_clear
+ // Stop writing if a later hit or enemy action has taken ownership.
+ ldr r0,[r7,#0x1f8]
+ bl ram_ok
+ cmp r0,#0
+ beq bound_clear
+ ldr r0,[r7,#0x1f8]
+ ldr r1,[r0,#0x44]
+ cmp r1,r6
+ bne bound_clear
+ ldr r0,[r0,#0x14]
+ cmp r0,#45
+ cmpne r0,#49
+ bne bound_clear
+ ldr r0,[r4,#0xe8]
+ ldr r1,=0x0200000c
+ cmp r0,r1
+ blo bound_stop
+ bl ram_ok
+ cmp r0,#0
+ beq bound_stop
+ ldr r0,[r4,#0xe8]
+ ldr r0,[r0,#-12]
+ ldr r1,[r5,#28]
+ cmp r0,r1
+ bne bound_stop
+ ldr r0,[r4,#0x30]
+ bl active_committed
+ cmp r0,#2
+ bne bound_stop
+ ldr r0,[r5,#36]
+ add r0,r0,#1
+ str r0,[r5,#36]
+ cmp r0,#30
+ bhi bound_stop
+ ldr r0,[r4,#0x30]
+ ldr r1,[r0,#0x7c]
+ ldr r0,[r0,#0x160]
+ add r1,r1,r0
+ ldr r0,[r7,#0x7c]
+ ldr r2,[r7,#0x160]
+ add r0,r0,r2
+ sub r0,r0,r1
+ ldr r1,[r5,#24]
+ cmp r1,#0
+ bgt bound_from_left
+ cmn r0,#0x2000
+ ble bound_stop
+ b bound_done
+bound_from_left:
+ cmp r0,#0x2000
+ bge bound_stop
+ b bound_done
+bound_stop:
+ // A later system may have replaced the original pull. Never erase velocity
+ // now pointing away from the recorded pull direction.
+ ldr r0,[r6,#0x18]
+ ldr r1,[r5,#24]
+ cmp r1,#0
+ bgt bound_stop_positive
+ cmp r0,#0
+ bgt bound_clear
+ b bound_stop_owned
+bound_stop_positive:
+ cmp r0,#0
+ blt bound_clear
+bound_stop_owned:
+ mov r0,#0
+ str r0,[r6,#0x18]
+bound_clear:
+ mov r0,#0
+ str r0,[r5,#16]
+bound_done:
  pop {r4-r8,pc}
 
 // First queued plain Y during node9 is classified once. An early press keeps
@@ -199,7 +424,7 @@ think_reset:
 think_input:
  ldr r0,[r5,#12]
  cmp r0,#0
- bne think_out
+ bne think_retain
  ldr r1,=0x02145a48
  ldrh r0,[r1,#6]
  tst r0,#0x800
@@ -216,6 +441,9 @@ think_input:
  movlt r0,#1
  movge r0,#2
  str r0,[r5,#12]
+think_retain:
+ mov r0,r4
+ bl retain_plain_y
  b think_out
 think_clear:
  mov r0,#0
@@ -226,6 +454,44 @@ think_out:
  add sp,sp,#4
  pop {r0-r8,r12,lr}
  b OLD_THINK
+
+// Keep only the already-queued neutral Y alive until the longer authored
+// phrase reaches its native repeat gate. Based on Pursuit's queue iterator;
+// does not synthesize, reorder or consume commands.
+retain_plain_y:
+ push {r4-r7,lr}
+ sub sp,sp,#20
+ add r4,r0,#0x28
+ ldr r7,[r4,#4]
+ cmp r7,#64
+ bhi retain_done
+ mov r6,#0
+retain_loop:
+ cmp r6,r7
+ bhs retain_done
+ mov r0,sp
+ mov r1,r4
+ mov r2,r6
+ bl 0x020d02d8
+ ldr r0,[sp,#16]
+ ldr r1,[r0]
+ cmp r1,#1
+ bne retain_next
+ ldr r1,[r0,#8]
+ ldr r1,[r1,#4]
+ cmp r1,#8
+ bne retain_next
+ ldr r1,[r0,#4]
+ cmp r1,#3
+ movlo r1,#3
+ strlo r1,[r0,#4]
+ b retain_done
+retain_next:
+ add r6,r6,#1
+ b retain_loop
+retain_done:
+ add sp,sp,#20
+ pop {r4-r7,pc}
 
 // r8 is the native AttackBlocker controller; r5 is the native eligibility.
 // Do not consume Y. Return the native no-transition sentinel so the later
@@ -263,7 +529,13 @@ repeat_native:
 // r0=motion; returns 1 for node9/action66, 2 for node10/action67,
 // otherwise 0. Validate reciprocal player and controller pointers first.
 active:
- push {r4-r6,lr}
+ mov r3,#0
+ b active_common
+active_committed:
+ mov r3,#1
+active_common:
+ push {r4-r8,lr}
+ mov r7,r3
  mov r4,r0
  bl ram_ok
  cmp r0,#0
@@ -310,100 +582,41 @@ active:
  cmp r0,#46
  bne inactive
  ldr r0,[r6,#0x80]
- ldr r1,[r4,#0x258]
+ cmp r7,#0
+ ldreq r1,[r4,#0x258]
+ ldrne r1,[r4,#0x254]
  cmp r0,#9
  cmpeq r1,#66
  moveq r0,#1
- popeq {r4-r6,pc}
+ popeq {r4-r8,pc}
  cmp r0,#10
  cmpeq r1,#67
  moveq r0,#2
- popeq {r4-r6,pc}
+ popeq {r4-r8,pc}
 inactive:
  mov r0,#0
- pop {r4-r6,pc}
-
-active_committed:
- push {r4-r6,lr}
- mov r4,r0
- bl ram_ok
- cmp r0,#0
- beq committed_inactive
- ldr r5,[r4]
- mov r0,r5
- bl ram_ok
- cmp r0,#0
- beq committed_inactive
- ldr r0,[r5]
- ldr r1,=0x0212e3f0
- cmp r0,r1
- bne committed_inactive
- ldr r0,[r5,#0x30]
- cmp r0,r4
- bne committed_inactive
- ldr r0,[r5,#0x34]
- cmp r0,#1
- bne committed_inactive
- ldr r6,[r5,#0xe8]
- ldr r0,=0x0200000c
- cmp r6,r0
- blo committed_inactive
- mov r0,r6
- bl ram_ok
- cmp r0,#0
- beq committed_inactive
- ldr r0,[r6]
- tst r0,#0x800000
- beq committed_inactive
- ldr r6,[r4,#0x1f8]
- mov r0,r6
- bl ram_ok
- cmp r0,#0
- beq committed_inactive
- ldr r0,[r6]
- ldr r1,=0x021352a4
- cmp r0,r1
- bne committed_inactive
- ldr r0,[r6,#0x44]
- cmp r0,r5
- bne committed_inactive
- ldr r0,[r6,#0x14]
- cmp r0,#46
- bne committed_inactive
- ldr r0,[r6,#0x80]
- ldr r1,[r4,#0x254]
- cmp r0,#9
- cmpeq r1,#66
- moveq r0,#1
- popeq {r4-r6,pc}
- cmp r0,#10
- cmpeq r1,#67
- moveq r0,#2
- popeq {r4-r6,pc}
-committed_inactive:
- mov r0,#0
- pop {r4-r6,pc}
+ pop {r4-r8,pc}
 
 cell_ok:
- push {r1,lr}
- mov r1,r0
+ push {r1,r2,r3,lr}
+ mov r2,r0
  bl ram_ok
  cmp r0,#0
  bne cell_done
- tst r1,#3
+ tst r2,#3
  bne cell_done
  ldr r0,=0x027e0000
- cmp r1,r0
+ cmp r2,r0
  blo cell_no
  ldr r0,=0x027ffffc
- cmp r1,r0
+ cmp r2,r0
  movls r0,#1
  movhi r0,#0
  b cell_done
 cell_no:
  mov r0,#0
 cell_done:
- pop {r1,pc}
+ pop {r1,r2,r3,pc}
 ram_ok:
  tst r0,#3
  bne ram_no

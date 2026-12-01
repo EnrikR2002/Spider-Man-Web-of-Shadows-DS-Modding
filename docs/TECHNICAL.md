@@ -1822,6 +1822,57 @@ frame 212 and hit at 220. Its clock-9 trigger also sends Y188 to node 10,
 so the early repeat still needs a scoped queue fix. See the
 [Talon Line receipt](../reference/talon_line_trial.json).
 
+**Talon Line receiver and repeat probe (2026-12-01, private ROM
+`ee3e9a02`, high confidence for the staged training case).** At the hook
+contact, the probe reached the kind match and stopped before installing its
+per-victim wrapper. The dispatcher's attacker-cell check had a register
+alias in its DTCM fallback. `ram_ok` overwrote the saved input in `r1` with
+the main RAM limit. That defect is confirmed by the assembly and can reject
+a valid stack cell. The probe has not identified the actual cell address.
+For early Y188, the queue reported a single record through frame 210, and
+the marker recorded early class 1 before the move advanced to node 10 at
+212. The count did not establish that the neutral Y survived. Source
+`work/talon-baseline/probe-early-resume/result.json`.
+
+**Talon Line probe follow-up (2026-12-01, high confidence for the staged
+training traces).** After correcting the DTCM register alias, private
+`fec4d402` sent the Brute through state 45/action 87, then state 49. Its X
+stayed at 483303 Q12 through frame 260. The receiver reaction changed
+while the floor crossing still failed. Static v0.44.0 disassembly shows
+that state 45's update returns early for a null weak target at controller
+`+0x34`. With a live reference it writes velocity at `0x0209DBAC` and
+`0x0209DBB4`. The trace did not capture that field. Source
+`work/talon-baseline/dtcm-early-capture/result.json`. A separate repeat
+probe reached `0x020B54C8` with eligibility `r5=1` and repeat count 3 at
+frame 212. A more detailed probe saw the native Y peek return zero and no
+direction test or repeat acceptance. This supersedes the assumption from the
+queue record count. Sources `work/talon-baseline/repeat-probe-188/result.json`
+and `work/talon-baseline/repeat-detail-188/result.json`.
+
+**Collision-driven Talon Line pull (2026-12-01, private `2ead65b6`,
+high confidence for a single training Brute).** A one-shot horizontal
+velocity of 4 units per update after an accepted `0x26` moved the grounded
+target past Miguel. By frame 225 the target was at X109.46 and Miguel at
+X112.28. The slide continued to X69.51 from X117.29 at contact. A bounded
+stop is required for the intended placement. No position stores were used.
+
+**Both-owned input and stop timing (2026-12-01, private `59f8de4d`,
+high confidence for paired staged inputs).** Extending only the existing
+neutral Y record during the longer node 9 restores native early repeat.
+Y188 repeats node 9 and the two passes contact at 178/190/202 and
+218/230/242. Y200 advances directly to node 10 at 212 and contacts at 220.
+The same candidate checks the pull on the player tick. The player remained
+at the same X while the Brute slid between frames 222 and 234. The stop at
+236 left roughly 24 units between them. This is why the next candidate
+also checks the lease on the owned victim tick. See the
+[Talon Line receipt](../reference/talon_line_trial.json).
+
+**Victim-tick pull trial (2026-12-01, private `d812057e`, high confidence
+for the staged Brute).** The added check on the owned victim tick passed
+the isolated ARM harness and still let the Brute move from X117.28 at
+contact to X70.49 by frame 260 in-game. The cause of the missed stop
+remains open. Source `work/talon-baseline/victim-tick-front/result.json`.
+
 **Relentless Pursuit baseline trace (v0.42.0, 2026-11-17, high confidence for these timings).** A copied-current-battery training fixture with Black Y at frames 40 and 79, R at 100 and fresh Y at 112 dealt actual HP damage at 44, 92 and 140; native dodge state53 began at 108 and the queued Y entered state46 at 126, advancing node6 to node7. The same occurred with shared Drill Kick and Enhanced Dodge bits both set or both cleared. Fresh Y at frame108, on actual dodge entry, likewise advanced to node7 and hit at 140; Y at 104, before actual dodge entry, produced no third contact. The target was initially positioned and its setup behavior held; these observations do not prove behavior against a live counter, ignored contacts, or the proposed replacement. Holding Down through the actual R transition entered roll state57; Y at 112 then entered native Drill Kick state49 and dealt HP damage. A fresh Y at 135, after the ordinary dodge and node expiry, entered node5 (a fresh string), with HP damage at 140. Source `work/pursuit-trace/trace-{280,0}-112/result.json`, `trace-280-104/result.json`, `trace-280-108/result.json`, `trace-280-112-down/result.json`, and `trace-280-135/result.json`.
 
 **Native room return with a buffered Pursuit (private v0.43 candidate, 2026-11-17; high confidence for the observed transition).** Native pause-menu Return loaded room38 from training room70 while the continuation was armed. The old token persisted during scene teardown; a new player actor appeared at frame326 and the token cleared by frame332 on subsequent updates. No ground attack occurred between new-actor arrival and clearance. Source `work/pursuit-interrupt/room_return_final/result.json`; this is a staged training entry and native menu load, not a campaign door qualification.

@@ -25,8 +25,9 @@ HOOKS = (
     (0x02078628, 0xEA040910, False),
     (0x020B4888, 0xEA031876, False),
     (0x020B54C8, 0xE3550000, False),
+    (0x02073B60, 0xEA041BC1, False),
 )
-STATE_BYTES = 16
+STATE_BYTES = 40
 PARTS = ("Line", "Hook")
 HOOK_KIND = 0x1C  # Observed accepted native node10/action67 contact.
 
@@ -104,6 +105,7 @@ def apply_rom(rom):
         "ROUTES": routes,
         "STATE": state,
         "OLD_THINK": target(*HOOKS[2][:2]),
+        "OLD_UPDATE": target(*HOOKS[4][:2]),
         "OLD_ANIMATION": target(*HOOKS[0][:2]),
         "OLD_CONTACT": target(*HOOKS[1][:2]),
         "HOOK_KIND": HOOK_KIND,

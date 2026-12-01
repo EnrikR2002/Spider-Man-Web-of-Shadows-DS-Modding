@@ -195,17 +195,31 @@ def hook(back=False):
 
 
 HOOK, BACK = hook(), hook(True)
-# Heavy target: two compact strikes and deliberate recovery. The poses are
-# sampled from the same trajectory at reduced reach; this is a private clip.
+# Heavy ends after its second claw; a compact guard follows through without
+# rearming the third strike. Target selection is a separate runtime problem.
+HEAVY_GUARD = {
+    "root": (0.0, 3.6, 0.0),
+    "pitch": 8.0,
+    "yaw": -8.0,
+    "spine_twist": -5.0,
+    "spine_pitch": 3.0,
+    "head_pitch": -5.0,
+    "hand_l": (1.2, 0.1, 1.1),
+    "hand_r": (-1.2, 0.1, 1.1),
+    "elbow_l": (2.2, -0.5, 0.0),
+    "elbow_r": (-2.2, -0.5, 0.0),
+    "foot_l": (1.0, -3.1, 1.2),
+    "foot_r": (-1.0, -3.1, -1.1),
+}
 heavy_keys = {}
 for channel in LINE.keys:
     values = []
-    for frame in range(14):
-        source = min(frame, 10) if frame < 11 else 10 + (frame - 10) * 2
-        v = LINE.value(channel, source)
+    for frame in range(11):
+        value = LINE.value(channel, frame)
         if channel.startswith("hand_"):
-            v = (v[0] * 0.8, v[1] * 0.8, v[2] * 0.72)
-        values.append((frame, v))
+            value = (value[0] * 0.8, value[1] * 0.8, value[2] * 0.72)
+        values.append((frame, value))
+    values.append((13, HEAVY_GUARD[channel]))
     heavy_keys[channel] = values
 HEAVY = Clip("talon_heavy_double", 14, heavy_keys)
 PARTS = ("Line", "Hook", "Back", "Heavy")
@@ -235,9 +249,6 @@ def resources(names, blobs, parents, parts=PARTS):
     ):
         raise ValueError("Talon Line private resource name already exists")
     idle = blobs[names.index("spd_Idle.sca")]
-    g = Gmb.parse(
-        CompressedBlob.parse(blobs[names.index("spd_GroundAttack12.gmb")]).decoded
-    )
     extras = {}
     for part, clip, contacts, strikes, template in zip(
         PARTS, CLIPS, CONTACTS, STRIKES, TEMPLATES
@@ -245,6 +256,8 @@ def resources(names, blobs, parents, parts=PARTS):
         if part not in parts:
             continue
         stem = "zz_TL_" + part
+        carrier = "spd_BackAttack.gmb" if part == "Back" else "spd_GroundAttack12.gmb"
+        g = Gmb.parse(CompressedBlob.parse(blobs[names.index(carrier)]).decoded)
         sca, _ = author(blobs[names.index(template)], idle, parents, clip)
         raw = struct.pack(
             "<4H", g.unknown_u16_00, clip.samples, len(g.channels), g.unknown_u16_06

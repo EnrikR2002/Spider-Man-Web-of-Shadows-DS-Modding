@@ -1,6 +1,6 @@
 # Current work and handoff
 
-Updated 2026-11-29 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
+Updated 2026-12-01 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
 workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
@@ -13,10 +13,13 @@ branch. The first late Y starts three advancing slashes. The second hooks
 a light enemy across Miguel, with Back+Y selecting a nearby enemy behind.
 A heavy target gets two close stagger hits.
 
-The first private candidate `251bba58` routed the triple slash and front
-hook through the native pause branch. A copied-save run landed three slashes
-and one hook on the training target, and captured the sequence at native rate
-with mixed audio. The rear hook and heavy double are authored drafts. See
+Private candidates route the triple slash and front hook through the native
+pause branch. Copied-save runs confirm three slash contacts, one hook contact,
+and a grounded crossing of the training Brute. The first pull slid about 48
+units. A later player-tick stop reduced travel but still left the target about
+24 units behind Miguel. The extended input lease restores the early Poison
+Pummel repeat in the tested both-owned fixture. The rear hook and heavy
+double are authored drafts. See
 [the Talon Line trial receipt](../reference/talon_line_trial.json) for
 candidate hashes and clips and [Ground string nodes](TECHNICAL.md#ground-string-nodes)
 for the input and receiver observations.
@@ -28,8 +31,8 @@ Stable `build/Spider-Man-WoS-modded.nds` is **v0.44.0**, SHA256
 `tools/playtest.py build` installed the reviewed ROM. Boot and Options both
 identify v0.44.0. The v0.43.0 rollback is under `build/releases` and its
 recipe is under `build/version-0.43.0-final`. The v0.44.0 ROM, metadata and
-recipe are under `build/version-0.44.0-final`. The November 29 workspace
-check matched the stable ROM to the published hash and the current 634-byte
+recipe are under `build/version-0.44.0-final`. The December 1 workspace
+check matched the stable ROM to the published hash and the 634-byte
 DSV to its publication checkpoint byte for byte. Read the actual battery
 afresh before the next lab or release.
 
@@ -44,15 +47,17 @@ records the runs, fixture limits and the earlier reused capture directory.
 
 ## Blockers and next exact action
 
-Paused at the 85% five-hour usage checkpoint. In private candidate
-`5ba414b6`, the front hook still knocks the light target away. The
-diagnostic ROM at `work/talon-line-candidates/probe/Candidate.nds` records
-which receiver guard ran. The first probe stopped before gameplay. Run
-`python tools/talon_line_lab.py --rom work/talon-line-candidates/probe/Candidate.nds --out work/talon-baseline/probe-early-resume --tag talon-probe-early-resume --bit24 1 --fifth 188`.
-Read `private_state` on the hook contact. The receiver stage is at `+0x10`
-and the repeat marker at `+0x0C`. With both purchases owned, the combined
-candidate restores the late neutral hook at Y200. Y188 also reaches the
-hook, dropping the early Poison Pummel repeat.
+Paused at the five-hour usage checkpoint. Private `d812057e` passes the
+both-owned Y188/Y200 input checks and still slides the Brute roughly 47
+units. Instrument the velocity lease before tuning the impulse again. In the
+unbuilt scratch
+`work/talon_line_lease_probe.s`, remove the stage-10 write at `bound_clear`
+so the last passed guard remains visible. Build with
+`python work/talon_line_lease_probe.py --out work/talon-line-candidates/lease-probe`.
+Run the lab with that ROM and a fresh output/tag. Trace the actor and
+last passed guard at state `+0x28` over frames 218–240. The trial receipt
+records the guard map and the existing comparison. Once the Brute stops a
+few units behind Miguel, qualify both-owned Y188/Y200 and R on that ROM.
 Back+Y reaches native state 47 with the original facing. Qualify a scoped
 rear route, rear-facing collision, Conductor double slash and cancellation
 before proposing an install.

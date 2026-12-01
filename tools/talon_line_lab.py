@@ -23,7 +23,10 @@ def main():
     ap.add_argument("--rear-victim", action="store_true")
     ap.add_argument("--fourth", type=int, default=172)
     ap.add_argument("--fifth", type=int, default=200)
-    ap.add_argument("--control", choices=("string", "pursuit"), default="string")
+    ap.add_argument(
+        "--control", choices=("string", "pursuit", "cancel"), default="string"
+    )
+    ap.add_argument("--cancel-at", type=int, default=190)
     ap.add_argument("--capture", action="store_true")
     a = ap.parse_args()
     if not a.out.resolve().is_relative_to((ROOT / "work").resolve()):
@@ -54,14 +57,14 @@ def main():
             inputs.extend([p.press(100, 111, "R"), p.press(112, 115, "Y")])
         else:
             inputs.extend(
-                [
-                    p.press(120, 123, "Y"),
-                    p.press(a.fourth, a.fourth + 3, "Y"),
-                    p.press(
-                        a.fifth, a.fifth + 3, *(["Left", "Y"] if a.back else ["Y"])
-                    ),
-                ]
+                [p.press(120, 123, "Y"), p.press(a.fourth, a.fourth + 3, "Y")]
             )
+            if a.control == "cancel":
+                inputs.append(p.press(a.cancel_at, a.cancel_at + 3, "R"))
+            else:
+                inputs.append(
+                    p.press(a.fifth, a.fifth + 3, *(["Left", "Y"] if a.back else ["Y"]))
+                )
         kw["frames"] = 310
         actual_inputs[:] = inputs
         if a.capture:
@@ -90,6 +93,10 @@ def main():
                 _, ram = p.k.ram_of(lib)
                 offset = victim[0] - p.BASE
                 motion = w.u32(ram, offset + 0x30)
+                victim_controller = w.u32(ram, motion - p.BASE + 0x1F8)
+                victim_ctl_offset = victim_controller - p.BASE
+                if not 0 <= victim_ctl_offset <= len(ram) - 0x38:
+                    raise ValueError("Invalid victim controller pointer")
                 player = p.k.p.sample(ram)
                 controller = player["controller"]["address"] - p.BASE
                 player_motion = player["motion_address"] - p.BASE
@@ -109,6 +116,8 @@ def main():
                         config=w.u32(ram, offset + 0x40),
                         motion=motion,
                         motion_owner=w.u32(ram, motion - p.BASE),
+                        victim_controller=victim_controller,
+                        victim_controller_weak=w.u32(ram, victim_ctl_offset + 0x34),
                         victim_velocity=struct.unpack_from("<2i", ram, offset + 0x18),
                         victim_floor=struct.unpack_from(
                             "<i", ram, motion - p.BASE + 0x2AC
@@ -132,10 +141,10 @@ def main():
                 state = runtime.get("state", runtime.get("values", {}).get("STATE"))
                 if state is not None:
                     state_offset = state - p.BASE
-                    if not 0 <= state_offset <= len(ram) - 32:
+                    if not 0 <= state_offset <= len(ram) - 52:
                         raise ValueError("Invalid Talon Line runtime state pointer")
                     private_state.append(
-                        (f, struct.unpack_from("<8I", ram, state_offset))
+                        (f, struct.unpack_from("<13I", ram, state_offset))
                     )
 
         kw["extra_hook"] = observe
@@ -173,6 +182,7 @@ def main():
         fourth=a.fourth,
         fifth=a.fifth,
         control=a.control,
+        cancel_at=a.cancel_at if a.control == "cancel" else None,
         inputs=actual_inputs,
         victim_details=details,
         diagnostic_hits=diagnostic_hits,

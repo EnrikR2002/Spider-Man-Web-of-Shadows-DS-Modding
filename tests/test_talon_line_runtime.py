@@ -14,20 +14,20 @@ class Runtime(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         text = Path('tools/talon_line.s').read_text(encoding='ascii')
-        for name, value in {'ROUTES': cls.routes, 'OLD_ANIMATION': cls.old, 'OLD_CONTACT': 0x021b0100, 'HOOK_KIND': 0x1c, 'STATE': 0x021a0080, 'OLD_THINK': 0x021b0200}.items():
+        for name, value in {'ROUTES': cls.routes, 'OLD_ANIMATION': cls.old, 'OLD_CONTACT': 0x021b0100, 'HOOK_KIND': 0x1c, 'STATE': 0x021a0080, 'OLD_THINK': 0x021b0200, 'OLD_UPDATE': 0x021b0300}.items():
             text = text.replace(name, f'0x{value:08x}')
         cls.code = assembled(text, cls.at)
 
     def fixture(self, node=9, action=66, form=1, owned=True, state=46):
         p = ArmProbe()
         p.code(self.at, self.code)
-        for i in range(4): p.put(0x021a0080+4*i,0)
+        for i in range(10): p.put(0x021a0080+4*i,0)
         for at, value in ((self.hero, 0x0212e3f0), (self.hero+0x30, self.motion),
             (self.hero+0x34, form), (self.hero+0xe8, self.stats),
             (self.stats-12, 65), (self.stats, 1 << 23 if owned else 0), (self.motion, self.hero),
             (self.motion+0x258, action), (self.motion+0x1f8, self.ctl),
             (self.ctl, 0x021352a4), (self.ctl+0x44, self.hero),
-            (self.ctl+0x14, state), (self.ctl+0x80, node)):
+            (self.ctl+0x14, state), (self.ctl+0x2c, 0), (self.ctl+0x80, node)):
             p.put(at, value)
         for i in range(6): p.put(self.routes+4*i, 6000+i)
         for off in (0x2c, 0x38, 0x3c): p.put(self.stack+off, 12)
@@ -104,11 +104,105 @@ class Runtime(unittest.TestCase):
                 self.assertEqual(pc,0x021b0100)
                 self.assertEqual(out[4]!=old,wrap)
 
+    def test_dtcm_attacker_cell_installs_hook_and_preserves_abi(self):
+        for cell in (0x027e0000,0x027ef000,0x027ffffc):
+            with self.subTest(cell=cell):
+                p=self.fixture(node=10,action=67);p.put(self.motion+0x254,67)
+                p.put(0x02210000,0x1c);p.put(cell,self.hero)
+                regs=list(range(16));regs[2:5]=[cell,0x02210000,0x021b2000]
+                regs[13:16]=[self.stack,0x03000000,self.at+4]
+                out,flags,pc=p.run(regs,0xa000001f,{0x021b0100},{})
+                self.assertEqual(out[:4],regs[:4]);self.assertNotEqual(out[4],0x021b2000)
+                self.assertEqual((flags,pc),(0xa000001f,0x021b0100))
+
+    def test_repeat_retains_only_existing_plain_y(self):
+        record,payload=0x02210000,0x02211000
+        for command,direction,expected in ((1,8,3),(1,4,1),(3,8,1)):
+            p=self.fixture();p.put(self.motion+0x254,66);p.put(self.motion+0x178,7)
+            p.put(self.ctl+0x2c,1);p.put(record,command);p.put(record+4,1)
+            p.put(record+8,payload);p.put(payload+4,direction)
+            p.put(0x02145a48,0);p.put(0x02145a4a,0);p.put(0x02145a4e,0x800)
+            def iterator(q,r,c):q.put(r[0]+16,record);return c
+            regs=list(range(16));regs[0]=self.ctl;regs[13:16]=[self.stack,0x03000000,self.at+8]
+            p.run(regs,0x1f,{0x021b0200},{0x020d02d8:iterator})
+            self.assertEqual(p.get(record+4),expected)
+
+    def test_drag_lease_stops_after_crossing_or_interruption(self):
+        for x,state,live,expected,victim_tick in ((0,46,True,0xffffc000,False),
+                (-0x3000,46,True,0,False), (-0x3000,46,True,0,True),
+                (0,63,True,0,False), (0,46,False,0xffffc000,False)):
+            with self.subTest(x=x,state=state,live=live):
+                p=self.fixture(node=10,action=67,state=state)
+                p.put(self.motion+0x254,67);p.put(self.motion+0x7c,0);p.put(self.motion+0x160,0)
+                enemy, em, ec = 0x02220000,0x02221000,0x02222000
+                for at,value in ((enemy,0x021301d0),(enemy+0x40,0x02137840),
+                    (enemy+0x30,em),(enemy+0x44,100),(enemy+0x18,0xffffc000),
+                    (em,enemy),(em+0x1f8,ec),(em+0x7c,x & 0xffffffff),
+                    (em+0x160,0),(ec+0x44,enemy),(ec+0x14,49),
+                    (0x021a0080+16,enemy),(0x021a0080+20,em),
+                    (0x021a0080+24,0xffffc000),(0x021a0080+28,65),
+                    (0x021a0080+32,self.hero),(0x021a0080+36,0)):
+                    p.put(at,value)
+                def fresh(q,r,c):r[0]=int(live and r[0]==enemy);return c
+                regs=list(range(16));regs[4]=enemy if victim_tick else self.hero
+                regs[13:16]=[self.stack,0x03000000,self.at+16]
+                out,flags,pc=p.run(regs,0xa000001f,{0x021b0300},{0x02152c68:fresh})
+                self.assertEqual(out[:15],regs[:15]);self.assertEqual(flags,0xa000001f)
+                self.assertEqual(pc,0x021b0300);self.assertEqual(p.get(enemy+0x18),expected)
+
+    def test_lease_stop_preserves_opposite_velocity(self):
+        p=self.fixture(node=10,action=67);enemy,motion,ctl=0x02220000,0x02221000,0x02222000
+        for at,value in ((enemy,0x021301d0),(enemy+0x40,0x02137840),(enemy+0x44,100),
+            (enemy+0x30,motion),(enemy+0x18,0x1000),(motion,enemy),(motion+0x1f8,ctl),
+            (ctl+0x44,enemy),(ctl+0x14,49),(self.motion+0x254,67),
+            (0x021a0080+16,enemy),(0x021a0080+20,motion),(0x021a0080+24,0xffffc000),
+            (0x021a0080+28,65),(0x021a0080+32,self.hero),(0x021a0080+36,31)):
+            p.put(at,value)
+        def fresh(q,r,c):r[0]=int(r[0]==enemy);return c
+        regs=list(range(16));regs[4]=self.hero;regs[13:16]=[self.stack,0x03000000,self.at+16]
+        p.run(regs,0x1f,{0x021b0300},{0x02152c68:fresh})
+        self.assertEqual(p.get(enemy+0x18),0x1000)
+        self.assertEqual(p.get(0x021a0080+16),0)
+
+    def test_other_victim_does_not_steal_drag_lease(self):
+        p=self.fixture(node=10,action=67);p.put(self.motion+0x254,67)
+        info,nested,cell=0x02210000,0x02211000,0x02212000
+        victim,vtable,result,receive=0x02220000,0x02222000,0x02223000,0x021b1000
+        for a,v in ((info,0x1c),(info+16,nested),(nested+20,0x1c),(cell,self.hero),
+                (victim+8,vtable),(vtable+0x40,receive),(0x021a0080+16,0x02230000)):
+            p.put(a,v)
+        regs=list(range(16));regs[2:5]=[cell,info,0x021b2000]
+        regs[13:16]=[self.stack,0x03000000,self.at+4]
+        out,_,_=p.run(regs,0x1f,{0x021b0100},{})
+        p.put(self.stack,0x1000);seen=[]
+        def native(q,r,c):seen.append((q.get(r[3]),q.get(r[13])));return c
+        regs=list(range(100,116));regs[:4]=[result,victim+8,cell,info]
+        regs[13:]=[self.stack,0x03000000,out[4]]
+        p.run(regs,0x1f,{0x03000000},{receive:native})
+        self.assertEqual(seen,[(0x1c,0x1000)])
+        self.assertEqual(p.get(0x021a0080+16),0x02230000)
+
+    def test_foreign_character_update_does_not_clear_drag(self):
+        p=self.fixture();p.put(0x021a0080+16,0x02220000)
+        foreign=0x02230000;p.put(foreign,0x021301d0)
+        p.put(0x021a0080+32,self.hero)
+        regs=list(range(16));regs[4]=foreign
+        regs[13:16]=[self.stack,0x03000000,self.at+16]
+        out,flags,pc=p.run(regs,0xa000001f,{0x021b0300},{})
+        self.assertEqual(p.get(0x021a0080+16),0x02220000)
+        self.assertEqual(out[:15],regs[:15]);self.assertEqual(flags,0xa000001f)
+        self.assertEqual(pc,0x021b0300)
+        p.put(foreign,0x0212e3f0)
+        p.run(regs,0x1f,{0x021b0300},{})
+        self.assertEqual(p.get(0x021a0080+16),0)
+
     def test_receiver_drag_requires_live_grounded_known_light_and_isolated_info(self):
         # Native dispatcher hook receives a stack/main-RAM actor cell and info.
-        for live, config, floor, expected in ((True,0x02137840,4096,0x26),
-                (True,0x0215a430,4096,0x26), (False,0x02137840,4096,0x1c),
-                (True,0x0215a52c,4096,0x1c), (True,0x02137840,0,0x1c)):
+        for live, config, floor, expected, accepted, x in ((True,0x02137840,4096,0x26,True,0x10000),
+                (True,0x02137840,4096,0x26,True,-0x10000),
+                (True,0x02137840,4096,0x26,False,0x10000),
+                (True,0x0215a430,4096,0x26,True,0x10000), (False,0x02137840,4096,0x1c,True,0x10000),
+                (True,0x0215a52c,4096,0x1c,True,0x10000), (True,0x02137840,0,0x1c,True,0x10000)):
             with self.subTest(live=live, config=config, floor=floor):
                 p=self.fixture(node=10,action=67);p.put(self.motion+0x254,67);p.put(self.motion+0x258,99)
                 info, nested, cell = 0x02210000, 0x02211000, 0x02212000
@@ -119,7 +213,9 @@ class Runtime(unittest.TestCase):
                 for a,v in ((info,0x1c),(info+16,nested),(nested+20,0x1c),(cell,self.hero),
                     (victim,0x021301d0),(victim+8,vtable),(vtable+0x40,receiver),
                     (victim+0x30,vmotion),(victim+0x40,config),(victim+0x44,100),
-                    (vmotion,victim),(vmotion+0x2ac,floor)):
+                    (vmotion,victim),(vmotion+0x2ac,floor),(result,0),
+                    (vmotion+0x7c,x & 0xffffffff),(vmotion+0x160,0),
+                    (self.motion+0x7c,0),(self.motion+0x160,0),(victim+0x18,0)):
                     p.put(a,v)
                 regs=list(range(16)); regs[2:5]=[cell,info,0x021b2000]
                 regs[13:16]=[self.stack,0x03000000,self.at+4]
@@ -134,6 +230,7 @@ class Runtime(unittest.TestCase):
                     return c
                 def native(q,r,c):
                     seen.append((q.get(r[3]),q.get(q.get(r[3]+16)+20),q.get(r[13])))
+                    q.put(r[0],4 if accepted else 1)
                     return c
                 regs=list(range(100,116)); regs[:4]=[result,victim+8,cell,info]
                 regs[13:]=[self.stack,0x03000000,wrapper]
@@ -142,6 +239,7 @@ class Runtime(unittest.TestCase):
                 self.assertEqual((p.get(info),p.get(info+16),p.get(nested+20)),(0x1c,nested,0x1c))
                 self.assertEqual(out[4:12],regs[4:12])
                 self.assertEqual(out[13],self.stack)
+                self.assertEqual(p.get(victim+0x18), (0xffffc000 if x>0 else 0x4000) if expected==0x26 and accepted else 0)
 
 
 if __name__ == '__main__':

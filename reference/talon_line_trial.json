@@ -40,9 +40,55 @@
   },
   "diagnostic": {
     "rom": "work/talon-line-candidates/probe/Candidate.nds",
+    "result": "work/talon-baseline/probe-early-resume/result.json",
     "receiver_stage_offset": 16,
     "repeat_marker_offset": 12,
     "receiver_stages": ["kind match", "wrapper selected", "wrapper entered", "fresh registry", "class match", "config match", "positive HP", "reciprocal motion", "ground contact and conversion"]
+  },
+  "dtcm_drag_trial": {
+    "rom_sha256": "fec4d40242b4ee208fb135c41680633e036a39dc25fa4198027e8b6a516e353a",
+    "result": "work/talon-baseline/dtcm-early-capture/result.json",
+    "repeat_gate_probe": "work/talon-baseline/repeat-probe-188/result.json",
+    "repeat_detail_probe": "work/talon-baseline/repeat-detail-188/result.json",
+    "outcome": "The corrected attacker-cell check reached the floor reaction. The Brute stayed at the impact position. With early Y188, the repeat gate saw native eligibility 1 and repeat count 3. Native Peek returned zero for Y and the repeat acceptance was never reached."
+  },
+  "drag_impulse_trial": {
+    "rom_sha256": "2ead65b6567570cd6297bdb2d11fb243da27411d81528c5a46a09ddb6ebe332e",
+    "result": "work/talon-baseline/drag-impulse-front/result.json",
+    "native_rate_mixed_clip": "work/talon-baseline/drag-impulse-front/native-rate.mp4",
+    "target_x_at_contact": 117.29,
+    "crossing_frame": 225,
+    "target_x_at_crossing": 109.46,
+    "player_x_at_crossing": 112.28,
+    "target_x_at_frame_270": 69.51,
+    "outcome": "One horizontal velocity impulse produced a real grounded crossing with roughly 48 units of total slide."
+  },
+  "player_tick_stop_trial": {
+    "rom_sha256": "59f8de4d5a3c86f1e9e83af894a857bae15e10a36d470ad4b2ca7b04d8f7d406",
+    "front": "work/talon-baseline/bounded-front/result.json",
+    "early_y_188": "work/talon-baseline/bounded-early/result.json",
+    "late_y_200": "work/talon-baseline/bounded-late/result.json",
+    "early_repeat_damage_frames": [178, 190, 202, 218, 230, 242],
+    "settled_target_x": 90.01,
+    "example_player_x_after_stop": 113.84,
+    "outcome": "Early Y188 repeats node 9 with both purchases owned. Late Y200 goes directly to node 10 at 212 and hits at 220. The pull crosses and eventually stops, with too much travel behind Miguel."
+  },
+  "victim_tick_stop_trial": {
+    "rom_sha256": "d812057e6d896e36b2b634f2c4947a2826eacb93737a0bcadc9041e1d2c597a9",
+    "front": "work/talon-baseline/victim-tick-front/result.json",
+    "early_y_188": "work/talon-baseline/victim-tick-early/result.json",
+    "late_y_200": "work/talon-baseline/victim-tick-late/result.json",
+    "source_battery_unchanged_in_all_three_cases": true,
+    "target_x_at_contact": 117.28,
+    "target_x_at_frame_260": 70.49,
+    "outcome": "Both-owned early Y188 repeats and then reaches node 10 at 252. Late Y200 reaches node 10 at 212 after one Line. The Brute crosses and keeps sliding. The post-pass passed 13 isolated ARM and three candidate scope tests."
+  },
+  "lease_probe_draft": {
+    "source": "work/talon_line_lease_probe.s",
+    "packer": "work/talon_line_lease_probe.py",
+    "stage_state_offset": 40,
+    "stages": ["owner or victim tick", "fresh registry", "config match", "positive HP", "reciprocal motion", "reaction state 45 or 49", "room match", "active node 10", "stop"],
+    "pending": "Remove the stage-10 write at bound_clear before building so it does not overwrite the last passed guard."
   },
   "limits": [
     "Each run staged a training opponent using a copied battery and disposable RAM.",

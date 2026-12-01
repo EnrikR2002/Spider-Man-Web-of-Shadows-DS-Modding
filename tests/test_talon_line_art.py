@@ -80,14 +80,15 @@ class NativeBake(unittest.TestCase):
         self.assertGreater(points[3][2], points[4][2] + 3.0)
 
     def test_contact_carrier_and_events(self):
-        base = Gmb.parse(
-            CompressedBlob.parse(
-                self.blobs[self.names.index("spd_GroundAttack12.gmb")]
-            ).decoded
-        )
         for part, clip, contacts, strikes in zip(
             art.PARTS, art.CLIPS, art.CONTACTS, art.STRIKES
         ):
+            carrier = (
+                "spd_BackAttack.gmb" if part == "Back" else "spd_GroundAttack12.gmb"
+            )
+            base = Gmb.parse(
+                CompressedBlob.parse(self.blobs[self.names.index(carrier)]).decoded
+            )
             g = Gmb.parse(
                 CompressedBlob.parse(self.assets[f"zz_TL_{part}.gmb"]).decoded
             )
@@ -112,6 +113,21 @@ class NativeBake(unittest.TestCase):
                 tuple(e[0] for e in events if e[1:] == (1, 5)),
                 tuple(f - 2 for f in strikes),
             )
+
+    def test_rear_uses_native_back_extent_and_heavy_settles_after_two_hits(self):
+        back = Gmb.parse(CompressedBlob.parse(self.assets["zz_TL_Back.gmb"]).decoded)
+        front = Gmb.parse(CompressedBlob.parse(self.assets["zz_TL_Hook.gmb"]).decoded)
+        native = Gmb.parse(
+            CompressedBlob.parse(
+                self.blobs[self.names.index("spd_BackAttack.gmb")]
+            ).decoded
+        )
+        self.assertEqual(back.channels[2].records[4], native.channels[2].records[5])
+        self.assertEqual(back.channels[2].words(4)[2], -18760)
+        self.assertEqual(front.channels[2].words(4)[2], 18386)
+        for channel, value in art.HEAVY_GUARD.items():
+            self.assertEqual(art.HEAVY.value(channel, 13), value)
+        self.assertEqual(art.STRIKES[3], (3, 8))
 
     def test_selection_and_duplicate_guard(self):
         selected = art.resources(
