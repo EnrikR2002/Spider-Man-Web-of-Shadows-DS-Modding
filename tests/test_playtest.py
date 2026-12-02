@@ -33,6 +33,107 @@ class PlaytestTests(unittest.TestCase):
         p.w.write_json(self.candidate.with_suffix('.build.json'), {
             'output_rom_sha256': p.w.sha256(b'new rom'), 'release_version': '9.9.9', 'release_date': '2026-10-23'})
 
+    def setup_qualified(self):
+        from tools import combat_profile
+        self.profile = 'tasm-test-qualified'
+        self.version = '9.9.9'
+        self.digest = p.w.sha256(b'new rom')
+        self.recipe = self.root / 'reference/gameplay_profile.json'
+        self.recipe.parent.mkdir()
+        self.mods = self.root / 'mods'; self.mods.mkdir()
+        (self.mods / 'move.gmb').write_bytes(b'move')
+        data = {'schema_version': 1, 'profile': self.profile, 'release_version': self.version,
+                'required_overlays': {'move.gmb': p.w.sha256(b'move')}}
+        self.recipe.write_text(json.dumps(data))
+        self.canonical = self.root / 'build' / f'version-{self.version}-final'
+        self.canonical.mkdir(parents=True)
+        (self.canonical / 'gameplay_profile.json').write_bytes(self.recipe.read_bytes())
+        (self.canonical / 'Versioned.nds').write_bytes(b'new rom')
+        self.meta = self.canonical / 'Versioned.build.json'
+        p.w.write_json(self.meta, {'schema_version': 1, 'release_version': self.version,
+                                 'output_rom_sha256': self.digest,
+                                 'clean_rom_sha256': p.w.sha256(b'clean'),
+                                 'clean_glob_sha256': p.w.sha256(b'glob')})
+        for patcher in (patch.object(p.mod, 'ROOT', self.root),
+                        patch.object(p.mod, 'load_clean', return_value=(b'clean', b'glob', {'entries': [{'name': 'move.gmb'}]})),
+                        patch.dict(release_info.PROFILE_INFO, {self.profile: {'version': self.version, 'rom_sha256': self.digest}}),
+                        patch.object(release_info, 'PROFILES', (*release_info.PROFILES, self.profile))):
+            patcher.start(); self.addCleanup(patcher.stop)
+        return combat_profile
+
+    def test_reuse_qualified_publishes_without_rebuild_and_preserves_save(self):
+        self.setup_qualified()
+        self.rom.write_bytes(b'previous')
+        p.adopt(self.source, self.destination, self.store)
+        before = self.destination.read_bytes()
+        with patch.object(p, 'assert_closed'), patch.object(p.mod, 'main') as rebuild:
+            self.assertEqual(p.build(self.mods, self.config, self.store, self.digest, True), 0)
+            rebuild.assert_not_called()
+        self.assertEqual(self.rom.read_bytes(), b'new rom')
+        self.assertEqual(self.destination.read_bytes(), before)
+        self.assertEqual((p.RELEASES / p.w.sha256(b'previous') / self.rom.name).read_bytes(), b'previous')
+
+    def test_reuse_publication_failure_restores_rom_and_save(self):
+        self.setup_qualified()
+        p.adopt(self.source, self.destination, self.store)
+        before = self.destination.read_bytes()
+        self.rom.write_bytes(b'previous')
+        old_log = b'previous metadata'
+        self.rom.with_suffix('.build.json').write_bytes(old_log)
+        write = p.w.atomic_write
+        failed = False
+        def fail_after_stable_log(target, data, sources=()):
+            nonlocal failed
+            write(target, data, sources)
+            if Path(target) == self.rom.with_suffix('.build.json') and not failed:
+                failed = True
+                raise OSError('injected reuse failure')
+        with patch.object(p, 'assert_closed'), patch.object(p.mod, 'main') as rebuild:
+            with patch.object(p.w, 'atomic_write', side_effect=fail_after_stable_log):
+                with self.assertRaisesRegex(OSError, 'injected reuse failure'):
+                    p.build(self.mods, self.config, self.store, self.digest, True)
+            rebuild.assert_not_called()
+        self.assertEqual(self.rom.read_bytes(), b'previous')
+        self.assertEqual(self.rom.with_suffix('.build.json').read_bytes(), old_log)
+        self.assertEqual(self.destination.read_bytes(), before)
+
+    def test_reuse_without_expected_hash_does_not_open_or_checkpoint_battery(self):
+        with patch.object(p, 'current_save') as current, patch.object(p, 'preserve') as preserve:
+            with self.assertRaisesRegex(ValueError, 'expected qualified SHA256'):
+                p.build(config=self.config, store=self.store, reuse_qualified=True)
+            current.assert_not_called()
+            preserve.assert_not_called()
+
+    def test_reuse_qualified_rejects_drift_before_stable_write(self):
+        self.setup_qualified()
+        self.rom.write_bytes(b'previous')
+        original_recipe = self.recipe.read_bytes()
+        original_meta = self.meta.read_bytes()
+        checks = [
+            lambda: (self.canonical / 'gameplay_profile.json').unlink(),
+            lambda: (self.canonical / 'gameplay_profile.json').write_bytes(b'different'),
+            lambda: (self.canonical / 'Versioned.nds').write_bytes(b'wrong'),
+            lambda: self.meta.write_text('{}'),
+            lambda: self.meta.write_text(json.dumps({**json.loads(original_meta), 'research_only': True})),
+            lambda: self.meta.write_text(json.dumps({'schema_version': 1, 'release_version': self.version, 'output_rom_sha256': self.digest, 'clean_rom_sha256': 'bad', 'clean_glob_sha256': p.w.sha256(b'glob')})),
+            lambda: (self.mods / 'move.gmb').write_bytes(b'wrong'),
+            lambda: self.recipe.write_text(json.dumps({'schema_version': 1, 'profile': self.profile, 'release_version': '1.0.0'})),
+        ]
+        with patch.object(p, 'assert_closed'), patch.object(p.mod, 'main') as rebuild:
+            for mutate in checks:
+                (self.canonical / 'gameplay_profile.json').write_bytes(original_recipe)
+                self.recipe.write_bytes(original_recipe)
+                (self.canonical / 'Versioned.nds').write_bytes(b'new rom')
+                self.meta.write_bytes(original_meta)
+                (self.mods / 'move.gmb').write_bytes(b'move')
+                mutate()
+                with self.subTest(mutate=mutate), self.assertRaises((ValueError, OSError)):
+                    p.build(self.mods, self.config, self.store, self.digest, True)
+                self.assertEqual(self.rom.read_bytes(), b'previous')
+            with self.assertRaises(ValueError): p.build(self.mods, self.config, self.store, None, True)
+            with self.assertRaises(ValueError): p.build(self.mods, self.config, self.store, '0' * 64, True)
+            rebuild.assert_not_called()
+
     def test_qualified_hash_rejects_before_install_and_keeps_checkpoint(self):
         self.rom.write_bytes(b'previous')
         p.adopt(self.source, self.destination, self.store)

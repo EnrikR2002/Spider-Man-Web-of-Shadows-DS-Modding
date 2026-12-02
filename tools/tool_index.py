@@ -15,7 +15,8 @@ TOOLS = Path(__file__).resolve().parent
 
 # Search hints are printed only for an explicit query; the default listing stays unchanged.
 HINTS = {
-    'publish': 'playtest.py build --expected-qualified-sha256 - publish qualified build; docs/DEVELOPMENT.md#release-and-handoff',
+    'publish': ('playtest.py build --reuse-qualified --expected-qualified-sha256 - '
+                'install the qualified canonical build (docs/DEVELOPMENT.md#release-and-handoff)'),
     'environment': 'playtest.py status - workspace status; docs/DEVELOPMENT.md#know-your-environment',
     'copied save': 'owned_player_lab.py measure - copied-save fixture; docs/DEVELOPMENT.md#run-focused-qualification',
     'door qualification': 'midnight_walk.py all --qualify --rom - real-input doors; docs/DEVELOPMENT.md#run-focused-qualification',

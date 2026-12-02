@@ -126,25 +126,70 @@ def adopt(source, destination, store=saves.STORE):
     return name, safety
 
 
-def build(mods='mods', config=CONFIG, store=saves.STORE, expected_sha256=None):
+def qualified_candidate(mods, expected_sha256):
+    """Read the registered canonical release only after validating its inputs."""
+    from tools import combat_profile, oscorp_resources, release_info, tasm_kit
+    if expected_sha256 is None:
+        raise ValueError('Reuse requires an expected qualified SHA256')
+    recipe_path = mod.ROOT / 'reference/gameplay_profile.json'
+    recipe_bytes = recipe_path.read_bytes()
+    recipe = json.loads(recipe_bytes)
+    if not isinstance(recipe, dict):
+        raise ValueError('Invalid active gameplay recipe')
+    profile = recipe.get('profile')
+    info = release_info.PROFILE_INFO.get(profile, {}) if isinstance(profile, str) else {}
+    version = info.get('version')
+    pin = info.get('rom_sha256')
+    if (not isinstance(version, str) or not re.fullmatch(r'\d+\.\d+\.\d+', version)
+            or recipe.get('release_version') != version or not isinstance(pin, str)
+            or not re.fullmatch(r'[0-9a-f]{64}', pin) or pin != expected_sha256.lower()):
+        raise ValueError('Active version, profile or registered ROM pin differs from qualified SHA256')
+    folder = mod.ROOT / 'build' / f'version-{version}-final'
+    if (folder / 'gameplay_profile.json').read_bytes() != recipe_bytes:
+        raise ValueError('Canonical and active recipes differ')
+    candidate = (folder / 'Versioned.nds').read_bytes()
+    metadata = (folder / 'Versioned.build.json').read_bytes()
+    log = json.loads(metadata)
+    if (not isinstance(log, dict) or log.get('schema_version') != 1 or log.get('research_only')
+            or log.get('release_version') != version or log.get('output_rom_sha256') != pin
+            or w.sha256(candidate) != pin):
+        raise ValueError('Canonical ROM or build metadata differs from registered release')
+    clean, glob, manifest = mod.load_clean()
+    if log.get('clean_rom_sha256') != w.sha256(clean) or log.get('clean_glob_sha256') != w.sha256(glob):
+        raise ValueError('Canonical build metadata differs from clean inputs')
+    added = oscorp_resources.EXTRA_NAMES
+    if tasm_kit.uses_kit(profile):
+        added = (*added, *tasm_kit.EXTRA_NAMES)
+    overlay = mod.overlay_files(mod.project_path(mods), [e['name'] for e in manifest['entries']], added_names=added)
+    if combat_profile.load_recipe(recipe_path, overlay) != profile:
+        raise ValueError('Active gameplay profile is invalid')
+    return candidate, metadata
+
+
+def build(mods='mods', config=CONFIG, store=saves.STORE, expected_sha256=None, reuse_qualified=False):
     if expected_sha256 is not None and not re.fullmatch(r'[0-9a-fA-F]{64}', expected_sha256):
         raise ValueError('Expected qualified SHA256 must be 64 hexadecimal characters')
+    if reuse_qualified and expected_sha256 is None:
+        raise ValueError('Reuse requires an expected qualified SHA256')
     assert_closed()
     path = current_save(config)
     if path.exists(): inspect_save(path)
     snapshot = preserve(path, 'before-build', store) if path.exists() else None
     # The build never writes a battery save. mod.main validates the clean ROM,
     # entire overlay, and every rebuilt resource before atomic ROM publication.
-    result = mod.main(['build', '--mods', str(mods), '-o', str(CANDIDATE)])
-    if result:
-        return result
+    if reuse_qualified:
+        candidate, candidate_log = qualified_candidate(mods, expected_sha256)
+    else:
+        result = mod.main(['build', '--mods', str(mods), '-o', str(CANDIDATE)])
+        if result:
+            return result
     assert_closed()
     if snapshot and saves.read_save(path) != saves.load_snapshot(snapshot, store)[1]:
         raise ValueError('Battery save changed during build; keep DeSmuME closed')
-    candidate = CANDIDATE.read_bytes()
+    if not reuse_qualified:
+        candidate = CANDIDATE.read_bytes()
+        candidate_log = CANDIDATE.with_suffix('.build.json').read_bytes()
     previous = ROM.read_bytes() if ROM.exists() else None
-    log_path = CANDIDATE.with_suffix('.build.json')
-    candidate_log = log_path.read_bytes()
     release_log = json.loads(candidate_log)
     digest = w.sha256(candidate)
     if expected_sha256 is not None and digest != expected_sha256.lower():
@@ -378,6 +423,7 @@ def main(argv=None):
     p = commands.add_parser('build', help='Back up progress and rebuild the same ROM')
     p.add_argument('--mods', default='mods')
     p.add_argument('--expected-qualified-sha256', help='Require this qualified candidate SHA256 before installation')
+    p.add_argument('--reuse-qualified', action='store_true', help='Reuse the matching registered canonical release')
     for command in ('checkpoint', 'restore'):
         p = commands.add_parser(command)
         p.add_argument('name')
@@ -393,7 +439,7 @@ def main(argv=None):
         if args.command == 'configure':
             print(f'Stable battery save: {configure(args.battery_dir, emulator=args.emulator)}')
         elif args.command == 'build':
-            return build(args.mods, expected_sha256=args.expected_qualified_sha256)
+            return build(args.mods, expected_sha256=args.expected_qualified_sha256, reuse_qualified=args.reuse_qualified)
         elif args.command == 'list':
             list_snapshots()
         elif args.command == 'launch':

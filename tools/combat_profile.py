@@ -17,7 +17,7 @@ ARM9_SHA256 = 'e541bfcd02441db86b43b8649aaa13570be301d302ddfb198804b78528d215dc'
 REBOUND_ARM9_SHA256 = '3298417ae06c47571ea559ebe3e18d33da4ed6f3bfcdcb85025628c440438837'
 WEB_VAULT_ARM9_SHA256 = '6e563225538658c6c8437ede1886037132adc5ed865693727ef60457072529bf'
 KNOWN_ARM9_HASHES = (ARM9_SHA256, REBOUND_ARM9_SHA256, WEB_VAULT_ARM9_SHA256,
-                    *(info['arm9_sha256'] for info in release_info.PROFILE_INFO.values() if info['arm9_sha256']), *((tasm_kit.ARM9_SHA256,) if tasm_kit.ARM9_SHA256 else ()),
+                    *(info['arm9_sha256'] for info in release_info.PROFILE_INFO.values() if info.get('arm9_sha256')), *((tasm_kit.ARM9_SHA256,) if tasm_kit.ARM9_SHA256 else ()),
                     combat_feedback.ARM9_SHA256, combat_hud.ARM9_SHA256,
                     tasm_sling_strike.ARM9_SHA256, combat_flow.ARM9_SHA256, training_refill.ARM9_SHA256, oscorp_resources.ARM9_SHA256)
 IMPULSE_OFFSETS = (0x11A2B8, 0x11AA98)

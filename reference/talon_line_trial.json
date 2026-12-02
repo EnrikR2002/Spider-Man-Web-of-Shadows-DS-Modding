@@ -189,6 +189,22 @@
     "previous_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
     "outcome": "The canonical and installed ROMs match the tested digest. The installer retained the prior ROM and checkpointed the actual save. The Conductor result uses the documented supported fixture."
   },
+  "workflow_review": {
+    "pre_release_directory_counts": {"candidate_folders": 20, "earlier_lab_folders": 59},
+    "findings": [
+      "Separate candidate variants and worker handoffs spread qualification across hashes. Many controls then had to be tied back to one release ROM.",
+      "The early fixtures did not check for spontaneous advance, for the transient HurtFall state in the callback, or for a grounded boss near the player before testing Heavy. Retrying without those preconditions produced inconclusive traces.",
+      "Recorded usage could disagree with the live account meter after a reset. The full historical suite also spent time on a slow Crane replay outside the post-pass scope.",
+      "The guarded publisher ran the clean composition again after the same qualified canonical ROM had been built and compared. An unpinned research profile also blocked canonical startup until both known digests were registered."
+    ],
+    "changes": [
+      "Default to one bounded worker, one frozen candidate, a verified fixture and one release batch. Keep exact evidence so a resumed worker can start at the first unfinished case.",
+      "Use the live usage meter when available and reserve capacity for delivery. Choose the affected strict modules and document inherited evidence.",
+      "Reuse an already qualified canonical build through the same guarded publisher. Skip unpinned research entries in the known ARM9 registry."
+    ],
+    "workflow_tests": {"tests": 25, "skips": 0, "log": "work/workflow-cleanup-tests.log"},
+    "intermediate_archive": "work/archive/talon-line-intermediate-2026-12-02/manifest.json"
+  },
   "limits": [
     "Each run staged a training opponent using a copied battery and disposable RAM.",
     "The receiver observer used a separate instrumented ROM.",

@@ -61,14 +61,16 @@ pass/fail counts; the defects found; open questions; and the paths to evidence
 under `work/`. Captures, logs and screenshots stay on disk. The report names at
 most two images for the lead to view.
 
-**Wait; don't poll.** Claude Code notifies the lead when a background worker
-finishes. In Codex, call `wait_agent` once per job with a long timeout. Never
-loop `list_agents`, shell sleeps or status checks. Send fixes to the same worker
-(SendMessage, or `send_message` in Codex), since its context is already loaded
-and cheap.
+**Waiting for work.** Give the worker the whole bounded batch and let it run
+until a verdict or a blocker. Use completion notifications and bounded waits.
+Send fixes to the same worker while its context is useful. Routine progress
+needs the case, result and evidence path. Keep raw trace arrays, emulator logs
+and rebuild output out of both agent contexts.
 
-**Concurrency.** Run parallel workers only on disjoint files. Run one
-emulator/playtest worker at a time, because they share DeSmuME and the battery.
+**Concurrency.** Default to one worker from implementation through the release
+batch. Split independent units when they can finish concurrently and shorten
+delivery. Keep emulator and memory-heavy builds serial on Windows. Run one
+emulator/playtest worker at a time because they share DeSmuME and the battery.
 
 For an ordinary feature, one implementation worker owns the post-pass and its
 focused tests. When success depends on gameplay, an independent worker can
@@ -77,10 +79,16 @@ keep one owner for hook research, assembly and corrections. Give the emulator
 worker the acceptance cases and both ROM identities. Art can proceed separately
 once the resource slots and file ownership are settled.
 
-Report when a finding changes another worker's next action, a candidate is
-ready to test, or a verdict is available. A research handoff should name the
-unresolved question, the observation and the next input that would settle it.
-Let scripts handle independent hash checks, unit tests and clip analysis.
+**Finish one slice.** Write the required controls before the first build.
+Include the no-input control for chained moves, the cases affected by shared
+hooks, copied-save Continue and a native-rate presentation sample. Verify the
+fixture reaches the intended input, target, floor and receiver first. After a
+repeat of the same failure, instrument that boundary and check the observed
+condition before rebuilding. Reuse passing evidence on the exact same ROM and
+record earlier-ROM evidence only where a byte-scope argument supports it.
+Freeze one candidate for the release batch. Review its pass/fail summary and
+retain exact commands, hashes and paths so a resumed worker can continue from
+the first unfinished check. Reserve usage for the release step itself.
 
 **Keep the lead small.** Review with `git diff --stat` and targeted hunks, not
 whole files or worker transcripts. After a milestone, or once the lead passes
@@ -94,8 +102,10 @@ after each report.
 - Claude desktop app: the `get_usage` tool shows the 5-hour and weekly
   windows. It is deferred, so load it first with ToolSearch
   `select:mcp__ccd_session_mgmt__get_usage`.
-- Codex: `python tools/usage_limit.py`. It also covers the Claude Code CLI once
-  its status line is set up; `--help` shows how.
+- Codex: prefer the live `get_usage_limits` app tool when available, especially
+  after a manual reset. `python tools/usage_limit.py` reads recorded rollout
+  data and can still show the old window. It also covers the Claude Code CLI
+  once its status line is set up.
 
 The bands apply to the 5-hour window. Below 80%, work normally. From 80% to
 84%, start no new workers and finish the units in flight. Under weekly pressure,
@@ -501,6 +511,9 @@ For an isolated strict batch, choose a new evidence path under `work/`.
 Each selected module runs in its own process with a timeout. Omitting module
 names discovers the full suite. The optional ROM hash identifies the batch
 context. Each module still selects its own inputs, including historical releases.
+Use the affected module set for a scoped post-pass. Record the selection and
+why shared or historical behavior can inherit prior evidence. Use the full
+suite when changes reach across those boundaries.
 
 ```powershell
 python tools/run_tests.py --isolated --evidence work/qa/my-feature/strict.json --rom $candidateRom
@@ -620,13 +633,17 @@ composition, source recipe, original ROM, prior release and latest real battery.
 that candidate path too. Pass `--out build/Spider-Man-WoS-modded.nds` explicitly
 to verify the installed build. Raw builds do not perform publication safeguards.
 
-Close DeSmuME and run
-`python tools/playtest.py build --expected-qualified-sha256 <reviewed-SHA256>`.
-Take the digest from the passing qualification receipt. The publisher
-checks the actual battery before/after, creates its content-addressed checkpoint,
-requires matching candidate metadata, retains the previous ROM/build metadata,
-rejects differing existing rollback ROM/metadata copies and reused versions,
-then installs the stable ROM. Checkpoints appear under their final name only
+Close DeSmuME and take the digest from the passing qualification receipt.
+If the clean recomposition is already verified and retained under
+`build/version-<version>-final/`, use
+`python tools/playtest.py build --reuse-qualified --expected-qualified-sha256 <reviewed-SHA256>`.
+This checks the registered digest, canonical ROM and sidecar, matching
+active recipe, overlays and clean inputs before using the existing publisher.
+The usual `python tools/playtest.py build --expected-qualified-sha256 <reviewed-SHA256>`
+recomposes from the clean ROM. Both paths check the actual battery before and
+after staging, create a content-addressed checkpoint, verify metadata, retain
+the previous ROM and its metadata, and reject differing rollback copies or
+reused version numbers. Checkpoints appear under their final name only
 after both data and metadata pass verification; caught checkpoint failures can
 be retried without removing a partial named snapshot. Caught publication errors
 restore the prior ROM, metadata, receipt and history; incomplete recovery reports

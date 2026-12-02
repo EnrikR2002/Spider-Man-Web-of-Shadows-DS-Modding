@@ -8,13 +8,12 @@ override conflicting local work (player instruction, 2026-10-23).
 
 ## Start and find the current truth
 
-1. Read AGENTS, then docs/TASKS (the live handoff). Inspect the working
-   tree; preserve unrelated changes.
-2. Check the workspace (DEVELOPMENT "Know your environment"): without the ROM
-   you cannot build, run labs, read batteries or claim in-game results.
-3. On a full setup, verify TASKS' build against the version sources in
-   DEVELOPMENT "Establish the current state". Past save hashes are
-   observations; always read the actual latest battery.
+1. Read AGENTS and the live handoff in docs/TASKS. Check the working tree and
+   preserve unrelated changes.
+2. Check DEVELOPMENT "Know your environment". ROM access is required for
+   builds, labs, battery reads and in-game claims.
+3. On a full setup, verify TASKS' build against DEVELOPMENT "Establish the
+   current state". Read the actual latest battery.
 4. Read bounded sections; TECHNICAL has a topic map. Find
    tools with `python tools/tool_index.py <word>`; read `--help` before use.
    Never bulk-read TECHNICAL, CHANGES, catalogs or the archive.
@@ -23,9 +22,11 @@ override conflicting local work (player instruction, 2026-10-23).
 
 ## Lead and worker agents
 
-The user wants every task split: the session's model plans, briefs, reviews
-diffs, commits and keeps the handoff; cheaper fresh-context workers code, build,
-test and playtest. At 85% of the 5-hour limit, refresh TASKS and stop. Rules: DEVELOPMENT "Lead and worker agents".
+Split each task. The lead plans, briefs, reviews, commits and updates TASKS.
+Cheaper fresh-context workers code, build, test and playtest. Default to one
+worker and one frozen release candidate. Reserve usage for qualification and
+installation. At 85% of the 5-hour limit, refresh TASKS and stop. See
+DEVELOPMENT "Lead and worker agents".
 
 ## Documentation ownership
 

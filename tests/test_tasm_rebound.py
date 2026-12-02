@@ -1,4 +1,6 @@
 import hashlib
+import importlib
+from unittest.mock import patch
 import json
 from pathlib import Path
 import struct
@@ -11,6 +13,19 @@ from tools.gmb import Gmb
 from tools.grip_compression import CompressedBlob
 from tools.qol_suits_menu import StringSlots
 from tools.sca import Sca
+
+
+class RegistryTests(unittest.TestCase):
+    def test_unpinned_entries_are_skipped_and_pinned_aliases_retained(self):
+        from tools import release_info
+        alias = 'a' * 64
+        try:
+            with patch.dict(release_info.PROFILE_INFO, {'research-test': {}, 'alias-test': {'arm9_sha256': alias}}):
+                importlib.reload(cp)
+                self.assertIn(alias, cp.KNOWN_ARM9_HASHES)
+                self.assertNotIn(None, cp.KNOWN_ARM9_HASHES)
+        finally:
+            importlib.reload(cp)
 
 
 class RecipeTests(unittest.TestCase):
