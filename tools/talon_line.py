@@ -17,6 +17,7 @@ from tools import talon_line_art as art, tasm_kit as kit, wos_tool as w
 from tools.animation_rig import AnimationRig
 from tools.crane_arm import assembled
 from tools.crane_row import target
+from tools.qol_suits_menu import StringSlots, decode_grown
 
 PARENT = release_info.PROFILE_INFO["tasm-v0.44.0"]
 PARENT_PATH = ROOT / "build/version-0.44.0-final/Versioned.nds"
@@ -28,9 +29,27 @@ HOOKS = (
     (0x02073B60, 0xEA041BC1, False),
     (0x020B6BC4, 0xE28DD030, False),
     (0x020B5694, 0xE1D809D3, False),
+    (0x0207862C, 0xEA04090C, False),
 )
-STATE_BYTES = 64
-PARTS = ("Line", "Hook", "Back")
+STATE_BYTES = 112
+PARTS = ("Line", "Hook", "Back", "Heavy")
+VERSION = "0.45.0"
+PARENT_TEXT = {
+    50: "TASM v0.44.0\nPress a button to start",
+    74: "Options v0.44.0",
+    213: "Black Widowmaker",
+    214: "Black Widowmaker (Combo)",
+    215: "Black suit combo: \ue601, \ue601, \ue601, pause, \ue601, \ue601.",
+    218: "Requires Black Widowmaker.\nExtend its combo with more hits.",
+}
+TEXT = {
+    50: f"TASM v{VERSION}\nPress a button to start",
+    74: f"Options v{VERSION}",
+    213: "Talon Line",
+    214: "Talon Line (Combo)",
+    215: "Black suit: \ue601, \ue601, \ue601, pause, \ue601, \ue601.\nBack on the last hit hooks behind.",
+    218: "Requires Talon Line.\nExtend its combo with more hits.",
+}
 HOOK_KIND = 0x1C  # Observed accepted native node10/action67 contact.
 
 
@@ -83,7 +102,7 @@ def verify_arm_scope(old, new, data, added_count):
     return {"allocation_bytes": growth, "existing_hooks": len(HOOKS)}
 
 
-def apply_rom(rom):
+def apply_rom(rom, *, source_path=None):
     if w.sha256(rom) != PARENT["rom_sha256"]:
         raise ValueError("Talon Line requires the exact published v0.44.0 ROM")
     header = w.parse_header(rom)
@@ -97,11 +116,25 @@ def apply_rom(rom):
         raise ValueError("Parent metadata does not identify the published ROM")
     names, blobs = spider2099.resources(rom)
     before = tuple(blobs)
+    import mod
+
+    _, clean, manifest = mod.load_clean()
+    for name in ("American.strings", "English.strings"):
+        index = names.index(name)
+        entry = next(e for e in manifest["entries"] if e["name"] == name)
+        if any(
+            decode_grown(blobs[index], i) != value for i, value in PARENT_TEXT.items()
+        ):
+            raise ValueError(f"Unexpected parent text in {name}")
+        raw = StringSlots(
+            clean[entry["offset"] : entry["offset"] + entry["size"]]
+        ).grown(blobs[index], TEXT)
+        blobs[index] = raw + bytes((len(before[index]) - len(raw)) % 4)
     parents = AnimationRig.parse(blobs[names.index("spd.nsbmd")]).parents
     extras = art.resources(names, blobs, parents, parts=PARTS)
     names, blobs = oscorp_resources.append_resources(names, blobs, extras)
     changed = [name for name, a, b in zip(names, before, blobs) if a != b]
-    if changed != ["GlobFiles.txt"]:
+    if set(changed) != {"GlobFiles.txt", "American.strings", "English.strings"}:
         raise ValueError("Unexpected existing resource changed")
     rt = midnight_voltage.Runtime.__new__(midnight_voltage.Runtime)
     rt.rom, rt.header, rt.arm, rt.new = rom, header, arm, bytearray(arm)
@@ -114,12 +147,15 @@ def apply_rom(rom):
         "ROUTES": routes,
         "STATE": state,
         "OLD_THINK": target(*HOOKS[2][:2]),
+        "OLD_HIT": target(*HOOKS[7][:2]),
         "OLD_UPDATE": target(*HOOKS[4][:2]),
         "OLD_ANIMATION": target(*HOOKS[0][:2]),
         "OLD_CONTACT": target(*HOOKS[1][:2]),
         "HOOK_KIND": HOOK_KIND,
     }
-    source = Path(__file__).with_suffix(".s").read_text(encoding="utf-8")
+    source = (source_path or Path(__file__).with_suffix(".s")).read_text(
+        encoding="utf-8"
+    )
     for key in sorted(values, key=len, reverse=True):
         source = source.replace(key, f"0x{values[key]:08x}")
     rt.data.extend(assembled(source, entry))
@@ -162,6 +198,7 @@ def apply_rom(rom):
     out_arm = result[h["arm9_offset"] : h["arm9_offset"] + h["arm9_size"]]
     scope = verify_arm_scope(arm, out_arm, rt.data, len(extras))
     report = dict(
+        version=VERSION,
         parent_sha256=PARENT["rom_sha256"],
         rom_sha256=w.sha256(result),
         arm9_sha256=w.sha256(out_arm),
@@ -178,6 +215,10 @@ def apply_rom(rom):
         ),
         research_only=True,
     )
+    pin = release_info.PROFILE_INFO.get("tasm-v" + VERSION, {})
+    for key in ("rom_sha256", "arm9_sha256"):
+        if pin.get(key) and pin[key] != report[key]:
+            raise ValueError("Talon Line differs from immutable release pin")
     return result, report
 
 
@@ -201,6 +242,8 @@ def candidate_metadata(result, report, path):
         output_rom_sha256=report["rom_sha256"],
         output_glob_sha256=w.sha256(result[glob["start"] : glob["end"]]),
         research_only=True,
+        release_version=VERSION,
+        release_date="2026-12-02",
         output_arm9_sha256=report["arm9_sha256"],
         rom_size=len(result),
         used_rom_size=header["used_rom_size"],
@@ -212,12 +255,12 @@ def candidate_metadata(result, report, path):
     return meta
 
 
-def generate(output):
+def generate(output, *, source_path=None):
     output = output.resolve()
     root = (ROOT / "work/talon-line-candidates").resolve()
     if not output.is_relative_to(root) or output == root or output.exists():
         raise ValueError("Choose a new directory under work/talon-line-candidates/")
-    result, report = apply_rom(PARENT_PATH.read_bytes())
+    result, report = apply_rom(PARENT_PATH.read_bytes(), source_path=source_path)
     output.mkdir(parents=True, exist_ok=False)
     path = output / "Candidate.nds"
     w.atomic_write(path, result, sources=(PARENT_PATH,))
@@ -231,4 +274,6 @@ def generate(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    print(generate(parser.parse_args().out))
+    parser.add_argument("--source", type=Path, help="Frozen research assembly snapshot")
+    args = parser.parse_args()
+    print(generate(args.out, source_path=args.source))

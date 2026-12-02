@@ -361,6 +361,13 @@ def create_build(rom: bytes, glob: bytes, manifest: dict, overlay: dict[str, byt
         report = w.validate_rom(result, target=True)
         ge = next(e for e in report['nitrofs'] if e['name']=='Glob.bin')
         new_glob = result[ge['start']:ge['end']]
+    talon_line = None
+    if release.get('talon_line'):
+        from tools import talon_line as talon_line_pass
+        result, talon_line = talon_line_pass.apply_rom(result)
+        report = w.validate_rom(result, target=True)
+        ge = next(e for e in report['nitrofs'] if e['name']=='Glob.bin')
+        new_glob = result[ge['start']:ge['end']]
     log = {'schema_version': 1, 'clean_rom_sha256': w.sha256(rom), 'output_rom_sha256': w.sha256(result),
            'clean_glob_sha256': manifest['sha256'], 'output_glob_sha256': w.sha256(new_glob),
            'rom_size': len(result), 'used_rom_size': report['header']['used_rom_size'],
@@ -383,6 +390,8 @@ def create_build(rom: bytes, glob: bytes, manifest: dict, overlay: dict[str, byt
         log['relentless_pursuit'] = relentless_pursuit
     if rundown is not None:
         log['rundown'] = rundown
+    if talon_line is not None:
+        log['talon_line'] = talon_line
     if gameplay_profile in release_info.PROFILES:
         release = release_info.PROFILE_INFO[gameplay_profile]
         log['release_version'] = release['version']

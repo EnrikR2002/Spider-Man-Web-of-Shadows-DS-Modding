@@ -10,6 +10,7 @@
  b update_entry
  b rear_selected
  b no_auto_advance
+ b heavy_hit
 
 // At 02070484, r4 is the player motion and the native action-record result
 // is in r0. The saved native resource fields are at the same offsets used by
@@ -21,6 +22,10 @@ animation:
  cmp r0,#0
  beq animation_out
  mov r0,r4
+ bl heavy_route
+ cmp r0,#4
+ beq animation_route
+ mov r0,r4
  bl active
  cmp r0,#0
  bne animation_route
@@ -31,7 +36,7 @@ animation:
 animation_route:
  sub r0,r0,#1
  add r0,r0,r0,lsl #1
- ldr r1,=ROUTES
+ ldr r1,lit11_tl
  add r1,r1,r0,lsl #2
  ldr r0,[r1]
  str r0,[sp,#0x4c]
@@ -51,6 +56,10 @@ contact:
  push {r0-r3,r12,lr}
  mrs r12,cpsr
  push {r3,r12}
+ mov r0,sp
+ bl heavy_pre
+ ldr r2,[sp,#16]
+ ldr r3,[sp]
  ldr r0,[r3]
  cmp r0,#HOOK_KIND
  cmpne r0,#19
@@ -97,7 +106,7 @@ receive_hook:
  mov r7,r3
  sub r8,r5,#8
  // A single lease owns one collision. Other victims keep the native hit.
- ldr r0,=STATE
+ ldr r0,lit12_tl
  ldr r0,[r0,#16]
  cmp r0,#0
  cmpne r0,r8
@@ -107,14 +116,14 @@ receive_hook:
  cmp r0,#0
  beq receive_native
  ldr r0,[r8]
- ldr r1,=0x021301d0
+ ldr r1,lit2_tl
  cmp r0,r1
  bne receive_native
  ldr r0,[r8,#0x40]
- ldr r1,=0x02137840
+ ldr r1,lit4_tl
  cmp r0,r1
  beq receive_config_ok
- ldr r1,=0x0215a430
+ ldr r1,lit6_tl
  cmp r0,r1
  bne receive_native
 receive_config_ok:
@@ -216,7 +225,7 @@ copy_contact:
  sub r0,r5,#8
  str r1,[r0,#0x18]
  // A short lease bounds this one accepted victim's native-physics slide.
- ldr r2,=STATE
+ ldr r2,lit12_tl
  str r0,[r2,#16]
  str r8,[r2,#20]
  str r1,[r2,#24]
@@ -251,15 +260,77 @@ update_entry:
  mrs r8,cpsr
  mov r0,r4
  bl bound_drag
+ mov r0,r4
+ bl advance_line
  msr cpsr_f,r8
  add sp,sp,#4
  pop {r0-r8,r12,lr}
  b OLD_UPDATE
 
+// Light, animation-synchronous forward steps use native horizontal velocity.
+// The update site is shared; active_committed validates the player/form/node.
+// Never erase an external velocity or write position; native collision remains.
+advance_line:
+ push {r4-r6,lr}
+ mov r4,r0
+ ldr r0,lit12_tl
+ ldr r0,[r0,#96]
+ cmp r0,#2
+ beq advance_done
+ mov r0,r4
+ bl ram_ok
+ cmp r0,#0
+ beq advance_done
+ ldr r0,[r4]
+ ldr r1,lit1_tl
+ cmp r0,r1
+ bne advance_done
+ ldr r0,[r4,#0x30]
+ bl active_committed
+ cmp r0,#1
+ bne advance_done
+ ldr r5,[r4,#0x30]
+ ldr r0,[r5,#0x178]
+ cmp r0,#2
+ bls advance_pulse
+ cmp r0,#5
+ blo advance_clear
+ cmp r0,#7
+ bls advance_pulse
+ cmp r0,#10
+ blo advance_clear
+ cmp r0,#12
+ bhi advance_clear
+advance_pulse:
+ ldr r0,[r5,#0x180]
+ cmp r0,#1
+ moveq r6,#0x800
+ movne r6,#0x800
+ rsbne r6,r6,#0
+ ldr r0,[r4,#0x18]
+ cmp r0,#0
+ beq advance_set
+ cmp r0,r6
+ bne advance_done
+advance_set:
+ str r6,[r4,#0x18]
+ b advance_done
+advance_clear:
+ ldr r0,[r4,#0x18]
+ cmp r0,#0x800
+ beq advance_zero
+ cmn r0,#0x800
+ bne advance_done
+advance_zero:
+ mov r0,#0
+ str r0,[r4,#0x18]
+advance_done:
+ pop {r4-r6,pc}
+
 bound_drag:
  push {r4-r8,lr}
  mov r4,r0
- ldr r5,=STATE
+ ldr r5,lit12_tl
  ldr r6,[r5,#16]
  cmp r6,#0
  beq bound_done
@@ -276,7 +347,7 @@ bound_drag:
  cmp r0,#0
  beq bound_clear
  ldr r0,[r4]
- ldr r1,=0x0212e3f0
+ ldr r1,lit1_tl
  cmp r0,r1
  bne bound_clear
  b bound_owner
@@ -288,7 +359,7 @@ bound_foreign:
  cmp r0,#0
  beq bound_done
  ldr r0,[r4]
- ldr r1,=0x0212e3f0
+ ldr r1,lit1_tl
  cmp r0,r1
  bne bound_done
  b bound_clear
@@ -298,14 +369,14 @@ bound_owner:
  cmp r0,#0
  beq bound_clear
  ldr r0,[r6]
- ldr r1,=0x021301d0
+ ldr r1,lit2_tl
  cmp r0,r1
  bne bound_clear
  ldr r0,[r6,#0x40]
- ldr r1,=0x02137840
+ ldr r1,lit4_tl
  cmp r0,r1
  beq bound_config
- ldr r1,=0x0215a430
+ ldr r1,lit6_tl
  cmp r0,r1
  bne bound_clear
 bound_config:
@@ -338,7 +409,7 @@ bound_config:
  cmpne r0,#49
  bne bound_clear
  ldr r0,[r4,#0xe8]
- ldr r1,=0x0200000c
+ ldr r1,lit0_tl
  cmp r0,r1
  blo bound_stop
  bl ram_ok
@@ -402,6 +473,19 @@ bound_clear:
  str r0,[r5,#16]
 bound_done:
  pop {r4-r8,pc}
+lit0_tl: .word 0x0200000c
+lit1_tl: .word 0x0212e3f0
+lit2_tl: .word 0x021301d0
+lit3_tl: .word 0x021352a4
+lit4_tl: .word 0x02137840
+lit5_tl: .word 0x02145a48
+lit6_tl: .word 0x0215a430
+lit7_tl: .word 0x0215a52c
+lit8_tl: .word 0x023ffc00
+lit9_tl: .word 0x027e0000
+lit10_tl: .word 0x027ffffc
+lit11_tl: .word ROUTES
+lit12_tl: .word STATE
 
 // First queued plain Y during node9 is classified once. An early press keeps
 // Poison's native repeat; a press after the original node9 window is carried
@@ -413,7 +497,9 @@ think:
  mrs r8,cpsr
  mov r4,r0
  bl rear_track
- ldr r5,=STATE
+ mov r0,r4
+ bl heavy_track
+ ldr r5,lit12_tl
  ldr r0,[r4,#0x44]
  mov r6,r0
  bl ram_ok
@@ -450,7 +536,7 @@ think_input:
  ldr r0,[r5,#12]
  cmp r0,#0
  bne think_retain
- ldr r1,=0x02145a48
+ ldr r1,lit5_tl
  ldrh r0,[r1,#6]
  tst r0,#0x800
  beq think_out
@@ -524,9 +610,29 @@ retain_done:
 repeat_gate:
  push {r0-r3,r12,lr}
  mrs r12,cpsr
+ // Heavy's two-contact phrase ends here. A queued Y stays in the native
+ // queue and starts a fresh ordinary string; no repeat or heavy hook.
+ ldr r0,lit12_tl
+ ldr r1,[r0,#96]
+ cmp r1,#2
+ bne repeat_check_native
+ ldr r1,[r0,#68]
+ cmp r1,r8
+ bne repeat_check_native
+ ldr r1,[r8,#0x80]
+ cmp r1,#9
+ bne repeat_check_native
+ mov r1,#0
+ str r1,[r8,#0x80]
+ strb r1,[r8,#0x90]
+ str r1,[r0,#96]
+ msr cpsr_f,r12
+ pop {r0-r3,r12,lr}
+ b 0x020b572c
+repeat_check_native:
  cmp r5,#0
  beq repeat_native
- ldr r0,=STATE
+ ldr r0,lit12_tl
  ldr r1,[r0,#4]
  cmp r1,r8
  bne repeat_native
@@ -578,15 +684,318 @@ no_auto_native:
  asr r0,r0,#24
  b 0x020b5698
 
+// Private heavy evidence: STATE+64..96. At native contact dispatch capture
+// only node7 kind2 against exact Conductor; the paired return hook arms this
+// evidence only when that same dispatch returns result4 and HP really fell.
+heavy_pre:
+ push {r4-r11,lr}
+ sub sp,sp,#4
+ mov r11,r0
+ ldr r0,[r11,#20]
+ ldr r0,[r0]
+ cmp r0,#2
+ bne heavy_pre_done
+ ldr r6,[r11,#16]
+ mov r0,r6
+ bl cell_ok
+ cmp r0,#0
+ beq heavy_pre_done
+ ldr r4,[r6]
+ mov r0,r4
+ bl ram_ok
+ cmp r0,#0
+ beq heavy_pre_done
+ ldr r7,[r4,#0x30]
+ mov r0,r7
+ bl ram_ok
+ cmp r0,#0
+ beq heavy_pre_done
+ ldr r5,[r7,#0x1f8]
+ mov r0,r5
+ bl rear_actor
+ cmp r0,r4
+ bne heavy_pre_done
+ ldr r0,[r5,#0x14]
+ cmp r0,#46
+ bne heavy_pre_done
+ ldr r0,[r5,#0x80]
+ cmp r0,#7
+ bne heavy_pre_done
+ ldr r0,[r7,#0x254]
+ cmp r0,#64
+ bne heavy_pre_done
+ ldr r8,lit12_tl
+ mov r0,#0
+ str r0,[r8,#92]
+ str r0,[r8,#96]
+ ldr r9,[r11,#12]
+ sub r9,r9,#8
+ mov r0,r9
+ bl 0x02152c68
+ cmp r0,#0
+ beq heavy_pre_done
+ ldr r0,[r9]
+ ldr r1,lit2_tl
+ cmp r0,r1
+ bne heavy_pre_done
+ ldr r10,[r9,#0x40]
+ ldr r1,lit7_tl
+ cmp r10,r1
+ bne heavy_pre_done
+ ldr r0,[r9,#0x44]
+ cmp r0,#0
+ ble heavy_pre_done
+ str r0,[r8,#88]
+ ldr r10,[r9,#0x30]
+ mov r0,r10
+ bl ram_ok
+ cmp r0,#0
+ beq heavy_pre_done
+ ldr r0,[r10]
+ cmp r0,r9
+ bne heavy_pre_done
+ str r4,[r8,#64]
+ str r5,[r8,#68]
+ ldr r0,[r4,#0xe8]
+ ldr r0,[r0,#-12]
+ str r0,[r8,#72]
+ str r9,[r8,#76]
+ str r10,[r8,#80]
+ ldr r0,[r9,#0x40]
+ str r0,[r8,#84]
+ add r0,r11,#32
+ str r0,[r8,#92]
+heavy_pre_done:
+ add sp,sp,#4
+ pop {r4-r11,pc}
+
+// Site 0207862C: same native dispatch frame as heavy_pre. No built hits and no
+// retained stale target dereference: kit_fresh and exact motion/config first.
+heavy_hit:
+ push {r0-r8,r12,lr}
+ mrs r8,cpsr
+ ldr r4,lit12_tl
+ ldr r0,[r4,#92]
+ add r1,sp,#44
+ cmp r0,r1
+ bne heavy_hit_done
+ mov r0,#0
+ str r0,[r4,#92]
+ ldr r0,[sp,#128]
+ cmp r0,#4
+ bne heavy_hit_done
+ ldr r5,[r4,#76]
+ mov r0,r5
+ bl 0x02152c68
+ cmp r0,#0
+ beq heavy_hit_done
+ ldr r0,[r5,#0x30]
+ ldr r1,[r4,#80]
+ cmp r0,r1
+ bne heavy_hit_done
+ ldr r1,[r0]
+ cmp r1,r5
+ bne heavy_hit_done
+ ldr r0,[r5,#0x40]
+ ldr r1,[r4,#84]
+ cmp r0,r1
+ bne heavy_hit_done
+ ldr r0,[r5,#0x44]
+ cmp r0,#0
+ ble heavy_hit_done
+ ldr r1,[r4,#88]
+ cmp r0,r1
+ bge heavy_hit_done
+ ldr r0,[sp,#52]
+ ldr r1,[r4,#64]
+ cmp r0,r1
+ bne heavy_hit_done
+ ldr r0,[r4,#68]
+ bl rear_actor
+ ldr r1,[r4,#64]
+ cmp r0,r1
+ bne heavy_hit_done
+ ldr r0,[r4,#68]
+ ldr r1,[r0,#0x14]
+ cmp r1,#46
+ bne heavy_hit_done
+ ldr r1,[r0,#0x80]
+ cmp r1,#7
+ bne heavy_hit_done
+ ldr r0,[r4,#64]
+ ldr r0,[r0,#0xe8]
+ ldr r0,[r0,#-12]
+ ldr r1,[r4,#72]
+ cmp r0,r1
+ bne heavy_hit_done
+ mov r0,#1
+ str r0,[r4,#96]
+heavy_hit_done:
+ msr cpsr_f,r8
+ pop {r0-r8,r12,lr}
+ b OLD_HIT
+
+// Revalidate the accepted target at each owner think; no raw target pointer is
+// used until its registry entry and reciprocal motion/config still match.
+heavy_track:
+ push {r4-r8,lr}
+ mov r4,r0
+ ldr r5,lit12_tl
+ ldr r0,[r5,#96]
+ cmp r0,#0
+ beq heavy_track_done
+ ldr r0,[r5,#68]
+ cmp r0,r4
+ bne heavy_track_clear
+ mov r0,r4
+ bl rear_actor
+ ldr r1,[r5,#64]
+ cmp r0,r1
+ bne heavy_track_clear
+ ldr r0,[r0,#0xe8]
+ ldr r0,[r0,#-12]
+ ldr r1,[r5,#72]
+ cmp r0,r1
+ bne heavy_track_clear
+ ldr r6,[r5,#76]
+ mov r0,r6
+ bl 0x02152c68
+ cmp r0,#0
+ beq heavy_track_clear
+ ldr r0,[r6,#0x30]
+ ldr r1,[r5,#80]
+ cmp r0,r1
+ bne heavy_track_clear
+ ldr r1,[r0]
+ cmp r1,r6
+ bne heavy_track_clear
+ ldr r0,[r6,#0x40]
+ ldr r1,[r5,#84]
+ cmp r0,r1
+ bne heavy_track_clear
+ ldr r0,[r6,#0x44]
+ cmp r0,#0
+ ble heavy_track_clear
+ ldr r0,[r4,#0x14]
+ cmp r0,#46
+ beq heavy_track_string
+ cmp r0,#0
+ cmpne r0,#1
+ bne heavy_track_clear
+ ldrb r0,[r4,#0x90]
+ cmp r0,#0
+ beq heavy_track_clear
+ b heavy_track_done
+heavy_track_string:
+ ldr r0,[r4,#0x80]
+ cmp r0,#7
+ cmpne r0,#9
+ beq heavy_track_done
+heavy_track_clear:
+ mov r0,#0
+ str r0,[r5,#96]
+heavy_track_done:
+ pop {r4-r8,pc}
+
+// Route action66 to Heavy only if the accepted Conductor is still live,
+// close and ahead. This lookup makes no range scan or new target selection.
+heavy_route:
+ push {r4-r8,lr}
+ mov r4,r0
+ bl active
+ cmp r0,#1
+ bne heavy_route_no
+ ldr r5,lit12_tl
+ ldr r0,[r5,#96]
+ cmp r0,#1
+ cmpne r0,#2
+ bne heavy_route_no
+ ldr r0,[r4]
+ ldr r1,[r5,#64]
+ cmp r0,r1
+ bne heavy_route_no
+ ldr r0,[r0,#0xe8]
+ ldr r0,[r0,#-12]
+ ldr r1,[r5,#72]
+ cmp r0,r1
+ bne heavy_route_no
+ ldr r0,[r4,#0x1f8]
+ ldr r1,[r5,#68]
+ cmp r0,r1
+ bne heavy_route_no
+ ldr r6,[r5,#76]
+ mov r0,r6
+ bl 0x02152c68
+ cmp r0,#0
+ beq heavy_route_no
+ ldr r7,[r6,#0x30]
+ ldr r0,[r5,#80]
+ cmp r7,r0
+ bne heavy_route_no
+ ldr r0,[r7]
+ cmp r0,r6
+ bne heavy_route_no
+ ldr r0,[r6,#0x40]
+ ldr r1,[r5,#84]
+ cmp r0,r1
+ bne heavy_route_no
+ ldr r0,[r6,#0x44]
+ cmp r0,#0
+ ble heavy_route_no
+ ldr r0,[r4,#0x7c]
+ ldr r1,[r4,#0x160]
+ add r0,r0,r1
+ ldr r1,[r7,#0x7c]
+ ldr r2,[r7,#0x160]
+ add r1,r1,r2
+ sub r1,r1,r0
+ ldr r0,[r4,#0x180]
+ cmp r0,#1
+ bne heavy_left
+ cmp r1,#0
+ blt heavy_route_no
+ b heavy_side_checked
+heavy_left:
+ cmp r1,#0
+ bgt heavy_route_no
+ rsb r1,r1,#0
+heavy_side_checked:
+ cmp r1,#0xc000
+ bgt heavy_route_no
+ ldr r0,[r4,#0x80]
+ ldr r1,[r4,#0x164]
+ add r0,r0,r1
+ ldr r1,[r7,#0x80]
+ ldr r2,[r7,#0x164]
+ add r1,r1,r2
+ subs r1,r1,r0
+ rsbmi r1,r1,#0
+ cmp r1,#0x8000
+ bgt heavy_route_no
+ mov r0,#2
+ str r0,[r5,#96]
+ mov r0,#0
+ str r0,[r5,#52]
+ mov r0,#4
+ pop {r4-r8,pc}
+heavy_route_no:
+ mov r0,#0
+ pop {r4-r8,pc}
+
 // Rear continuation token: armed only by the actual owned node9 phrase.
 // Keep it during native grounded recovery while node9 stays alive; evade,
 // hurt, form/room/owner change or expiry clear it. STATE+40..52 are private.
 rear_track:
  push {r4-r8,lr}
  mov r4,r0
+ ldr r5,lit12_tl
+ ldr r0,[r5,#96]
+ cmp r0,#2
+ beq rear_clear
+ mov r0,r4
  bl rear_actor
  mov r6,r0
- ldr r5,=STATE
+ ldr r5,lit12_tl
  cmp r6,#0
  beq rear_clear
  ldr r7,[r6,#0x30]
@@ -650,7 +1059,7 @@ rear_selected:
  push {r0-r4,r6,r7,r12,lr}
  sub sp,sp,#4
  mrs r7,cpsr
- ldr r4,=STATE
+ ldr r4,lit12_tl
  ldr r0,[r4,#52]
  cmp r0,#1
  bne rear_selected_out
@@ -693,7 +1102,7 @@ rear_actor:
  cmp r0,#0
  beq rear_actor_no
  ldr r0,[r4]
- ldr r1,=0x021352a4
+ ldr r1,lit3_tl
  cmp r0,r1
  bne rear_actor_no
  ldr r5,[r4,#0x44]
@@ -702,14 +1111,14 @@ rear_actor:
  cmp r0,#0
  beq rear_actor_no
  ldr r0,[r5]
- ldr r1,=0x0212e3f0
+ ldr r1,lit1_tl
  cmp r0,r1
  bne rear_actor_no
  ldr r0,[r5,#0x34]
  cmp r0,#1
  bne rear_actor_no
  ldr r6,[r5,#0xe8]
- ldr r0,=0x0200000c
+ ldr r0,lit0_tl
  cmp r6,r0
  blo rear_actor_no
  mov r0,r6
@@ -754,7 +1163,7 @@ rear_active_common:
  bl rear_actor
  cmp r0,#0
  beq rear_inactive
- ldr r6,=STATE
+ ldr r6,lit12_tl
  ldr r1,[r6,#52]
  cmp r1,#2
  bne rear_inactive
@@ -809,7 +1218,7 @@ active_common:
  cmp r0,#0
  beq inactive
  ldr r0,[r5]
- ldr r1,=0x0212e3f0
+ ldr r1,lit1_tl
  cmp r0,r1
  bne inactive
  ldr r0,[r5,#0x30]
@@ -819,7 +1228,7 @@ active_common:
  cmp r0,#1
  bne inactive
  ldr r6,[r5,#0xe8]
- ldr r0,=0x0200000c
+ ldr r0,lit0_tl
  cmp r6,r0
  blo inactive
  mov r0,r6
@@ -835,7 +1244,7 @@ active_common:
  cmp r0,#0
  beq inactive
  ldr r0,[r6]
- ldr r1,=0x021352a4
+ ldr r1,lit3_tl
  cmp r0,r1
  bne inactive
  ldr r0,[r6,#0x44]
@@ -868,10 +1277,10 @@ cell_ok:
  bne cell_done
  tst r2,#3
  bne cell_done
- ldr r0,=0x027e0000
+ ldr r0,lit9_tl
  cmp r2,r0
  blo cell_no
- ldr r0,=0x027ffffc
+ ldr r0,lit10_tl
  cmp r2,r0
  movls r0,#1
  movhi r0,#0
@@ -885,7 +1294,7 @@ ram_ok:
  bne ram_no
  cmp r0,#0x02000000
  blo ram_no
- ldr r1,=0x023ffc00
+ ldr r1,lit8_tl
  cmp r0,r1
  movls r0,#1
  movhi r0,#0

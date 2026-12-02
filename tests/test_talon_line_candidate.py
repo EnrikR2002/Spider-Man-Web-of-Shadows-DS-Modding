@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools import spider2099, talon_line as build, tasm_kit as kit, wos_tool as w
+from tools.qol_suits_menu import decode_grown
 
 
 class OptionalRoutes(unittest.TestCase):
@@ -13,7 +14,7 @@ class OptionalRoutes(unittest.TestCase):
         names = ["unrelated"] + [
             f"zz_TL_{part}.{ext}" for part in parts for ext in ("sca", "gmb", "gab")
         ]
-        front = build.route_records(names)
+        front = build.route_records(names, ("Line", "Hook"))
         optional = build.route_records(names, parts)
         self.assertEqual(front, optional[: len(front)])
         self.assertEqual(struct.unpack("<12I", optional), tuple(range(1, 13)))
@@ -30,7 +31,7 @@ class Candidate(unittest.TestCase):
         cls.parent = build.PARENT_PATH.read_bytes()
         cls.result, cls.report = build.apply_rom(cls.parent)
 
-    def test_only_two_private_triples_and_resource_index_change(self):
+    def test_private_triples_and_narrow_string_changes(self):
         names, blobs = spider2099.resources(self.parent)
         out_names, out_blobs = spider2099.resources(self.result)
         expected = [
@@ -41,9 +42,13 @@ class Candidate(unittest.TestCase):
         self.assertEqual(out_names[: len(names)], names)
         self.assertEqual(out_names[len(names) :], expected)
         self.assertEqual(
-            [name for name, a, b in zip(names, blobs, out_blobs) if a != b],
-            ["GlobFiles.txt"],
+            {name for name, a, b in zip(names, blobs, out_blobs) if a != b},
+            {"American.strings", "English.strings", "GlobFiles.txt"},
         )
+        for name in ("American.strings", "English.strings"):
+            data = out_blobs[out_names.index(name)]
+            for slot, value in build.TEXT.items():
+                self.assertEqual(decode_grown(data, slot), value)
         self.assertEqual(self.report["added_resources"], expected)
         self.assertTrue(self.report["research_only"])
 

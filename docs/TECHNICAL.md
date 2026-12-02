@@ -1928,6 +1928,40 @@ X472137 Q12, crossing Miguel at X460693 and stopping by frame 230. The
 target stayed at X472137 through frame 260. The front actor held 98816 HP
 during the rear hook. Source `work/talon-baseline/rear-pull-back214/result.json`.
 
+**Uninstrumented rear control (2026-12-02, private `d0df3459`, high
+confidence for the staged training fixture).** The same Back+Y214 setup on
+the plain candidate reduced only the rear target's HP, from 131072 to
+120320. It crossed from X436698 to X468750 Q12, then held the latter
+position from frame 230 through 260. The battery check passed. Source
+`work/talon-baseline/final-uninstrumented-rear/result.json`.
+
+**Talon Line advance (2026-12-02, private `c4a54ae7`, high confidence for
+the staged front fixture).** The private Line applies facing-relative X
+velocity during the three pre-contact windows through the existing
+post-controller update path. Miguel moved from X454137 to X470220 Q12
+between the start and third impact, about 3.9 units. Slashes at 178/190/202
+and the hook at 220 took HP. The Brute crossed and held X459612 Q12 while
+Miguel settled at X478257. Source `work/talon-baseline/heavy-v045-front/result.json`.
+
+**Talon Line Heavy selection evidence (2026-12-02, private `c4a54ae7`,
+high confidence for arming).** In the real Conductor room, a copied-save
+fixture seeded the preceding native node and used a real Y for node 7.
+Boss HP fell from 607332 to 600164 at frame 144, and the accepted-hit
+marker armed at 145. The Conductor fell outside the vertical selection
+limit before the late Y, so the route remained Line. This run establishes
+the hit-pairing gate and the height rejection. Source
+`work/talon-baseline/heavy-real-room-v5/result.json`.
+
+**Talon Line Heavy contacts (2026-12-02, private `c4a54ae7`, high
+confidence within the supported Conductor fixture).** A real node 7 hit at
+146 armed phase 1 at 148. The late Y selected the Heavy clip at 184 and
+reduced the boss's HP from 634088 to 630504 at 190, then to 626920 at
+202. Both contacts registered native stagger state 37. Y210–212 began
+ordinary node 5/action 55 at 216. The fixture seeds node 6 and supports the
+boss vertically below Y23282 Q12 in disposable RAM. The boss's X, HP and
+reaction come from the engine. Miguel moved about 3.6 units during Heavy.
+Source `work/talon-baseline/heavy-real-room-v6/result.json`.
+
 **Relentless Pursuit baseline trace (v0.42.0, 2026-11-17, high confidence for these timings).** A copied-current-battery training fixture with Black Y at frames 40 and 79, R at 100 and fresh Y at 112 dealt actual HP damage at 44, 92 and 140; native dodge state53 began at 108 and the queued Y entered state46 at 126, advancing node6 to node7. The same occurred with shared Drill Kick and Enhanced Dodge bits both set or both cleared. Fresh Y at frame108, on actual dodge entry, likewise advanced to node7 and hit at 140; Y at 104, before actual dodge entry, produced no third contact. The target was initially positioned and its setup behavior held; these observations do not prove behavior against a live counter, ignored contacts, or the proposed replacement. Holding Down through the actual R transition entered roll state57; Y at 112 then entered native Drill Kick state49 and dealt HP damage. A fresh Y at 135, after the ordinary dodge and node expiry, entered node5 (a fresh string), with HP damage at 140. Source `work/pursuit-trace/trace-{280,0}-112/result.json`, `trace-280-104/result.json`, `trace-280-108/result.json`, `trace-280-112-down/result.json`, and `trace-280-135/result.json`.
 
 **Native room return with a buffered Pursuit (private v0.43 candidate, 2026-11-17; high confidence for the observed transition).** Native pause-menu Return loaded room38 from training room70 while the continuation was armed. The old token persisted during scene teardown; a new player actor appeared at frame326 and the token cleared by frame332 on subsequent updates. No ground attack occurred between new-actor arrival and clearance. Source `work/pursuit-interrupt/room_return_final/result.json`; this is a staged training entry and native menu load, not a campaign door qualification.

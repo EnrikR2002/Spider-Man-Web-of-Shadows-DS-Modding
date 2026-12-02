@@ -1,13 +1,13 @@
 # Current work and handoff
 
-Updated 2026-12-01 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
+Updated 2026-12-02 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
 workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
 
 ## Current objective
 
-The player approved starting Talon Line while they playtest Rundown on
-v0.44.0. Develop it as a private post-pass over the verified v0.44.0 ROM.
-Keep the player's launcher and battery on their normal playtest path.
+The player asked to finish Talon Line. Qualify its v0.45.0 composition as a
+post-pass over the verified v0.44.0 ROM and use the guarded local release
+workflow after qualification.
 The existing Black Widowmaker purchase (bit 23, event 332) opens the pause
 branch. The first late Y starts three advancing slashes. The second hooks
 a light enemy across Miguel, with Back+Y selecting a nearby enemy behind.
@@ -18,9 +18,12 @@ pause branch. Private `11e9baad` lands three slashes and a hook, bringing the
 training Brute across to a stop about 4.55 units behind settled Miguel. It
 preserves the early Poison Pummel repeat and the late hook with both
 purchases owned. R canceled after the first slash in the training run.
-The no-fifth control on `2168d16f` now exits after the three slashes.
-The `9862989a` observer of `d0df3459` also pulled the distinct rear Brute
-across Miguel and stopped it about 2.8 units in front. See
+The no-fifth control on `2168d16f` exits after the three slashes, and `d0df3459`
+pulls the distinct rear Brute across on the uninstrumented ROM. Combined
+candidate `c4a54ae7` advances about 3.9 units during the three slashes and
+lands all four contacts in the front fixture. Its Conductor fixture landed
+two native staggers and accepted a fresh Y string afterward. The fixture
+seeded node 6 and supported the boss vertically on disposable RAM. See
 [the Talon Line trial receipt](../reference/talon_line_trial.json) for
 hashes, controls and clips, and [Ground string nodes](TECHNICAL.md#ground-string-nodes)
 for the engine observations.
@@ -32,7 +35,7 @@ Stable `build/Spider-Man-WoS-modded.nds` is **v0.44.0**, SHA256
 `tools/playtest.py build` installed the reviewed ROM. Boot and Options both
 identify v0.44.0. The v0.43.0 rollback is under `build/releases` and its
 recipe is under `build/version-0.43.0-final`. The v0.44.0 ROM, metadata and
-recipe are under `build/version-0.44.0-final`. The December 1 workspace
+recipe are under `build/version-0.44.0-final`. The December 2 workspace
 check matched the stable ROM to the published hash and the 634-byte
 DSV to its publication checkpoint byte for byte. Read the actual battery
 afresh before the next lab or release.
@@ -48,15 +51,16 @@ records the runs, fixture limits and the earlier reused capture directory.
 
 ## Blockers and next exact action
 
-Paused at the five-hour usage checkpoint. Start with the uninstrumented
-`work/talon-line-candidates/rear-pull/Candidate.nds` (`d0df3459`). Run
-`tools/talon_line_lab.py` with explicit ROM, separate fresh work output/tag
-and a copied configured save. Compare a front Y200 and a distinct rear
-`--back --fifth 214 --rear-target --rear-stage-frame 205 --rear-distance 4.5`
-trial to the receipt. Then repeat the no-fifth-in-window (`--fifth 290`),
-both-owned Y188/Y200 and R190 controls on that same hash. The
-Conductor two-slash route and advancing movement remain open. The rear
-hook still needs a native-rate presentation capture.
+Paused at the five-hour usage checkpoint. Keep private `c4a54ae7` frozen.
+The controlled Conductor in-engine check passed. On that exact candidate,
+recheck the distinct rear target, both-owned Y188/Y200, a fifth Y after the
+input window, R cancel and fresh Continue. Capture the final front/rear and
+Heavy motions at native rate with mixed audio. Review the roughly 3.6 units
+of player movement observed during Heavy. Use explicit ROMs, fresh output
+paths and copied configured saves. The checked private recipe is
+`work/talon-line-candidates/canonical-v045/gameplay_profile.json`. Recompose
+from the clean ROM and compare SHA before running broader checks and using
+the guarded local release command. The stable playtest is v0.44.0.
 
 For the player's parallel trial on v0.44.0:
 

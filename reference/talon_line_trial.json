@@ -127,6 +127,7 @@
     "rom_sha256": "d0df3459daff30d9216cabe76a935a9db62822ff8dc8ae8a6e6c8b5e4946779b",
     "instrumented_rom_sha256": "9862989a6251e7fa565741af48d4c1bafef81340be874751d629b58fe8fb8955",
     "result": "work/talon-baseline/rear-pull-back214/result.json",
+    "uninstrumented_control": "work/talon-baseline/final-uninstrumented-rear/result.json",
     "rear_config": "0x02137840",
     "rear_fixture_frame_and_distance": [205, 4.5],
     "hook_frame": 222,
@@ -135,12 +136,33 @@
     "player_x_q12_at_stop": 460693,
     "rear_hp": [131072, 120320],
     "front_hp_at_hook": 98816,
-    "outcome": "The rear actor crosses and stops about 2.8 game units in front of Miguel. The source and copied battery stayed unchanged. The underlying candidate passed 18 runtime and four scope checks. The final uninstrumented input and presentation controls remain open."
+    "outcome": "The rear actor crosses and stops about 2.8 game units in front of Miguel. The uninstrumented candidate reproduced the crossing and stop. The source and copied battery stayed unchanged. The underlying candidate passed 18 runtime and four scope checks. This proof predates the combined advance and Heavy composition."
+  },
+  "versioned_combination": {
+    "version": "0.45.0",
+    "rom_sha256": "c4a54ae738438c9f60601199636cada0e1eb31b639b0c114e25621ff38bc74db",
+    "arm9_sha256": "0fc8dea82db5d725183cf76e20b489fe8540576206b7cdc81161643a103626f3",
+    "rom": "work/talon-line-candidates/heavy-v045/Candidate.nds",
+    "private_recipe": "work/talon-line-candidates/canonical-v045/gameplay_profile.json",
+    "advancing_front": "work/talon-baseline/heavy-v045-front/result.json",
+    "advance_q12_before_third_hit": 16083,
+    "front_damage_frames": [178, 190, 202, 220],
+    "conductor_arming": "work/talon-baseline/heavy-real-room-v5/result.json",
+    "conductor_node7_hp": [607332, 600164],
+    "conductor_arm_frame": 145,
+    "conductor_two_hit_fixture": "work/talon-baseline/heavy-real-room-v6/result.json",
+    "conductor_damage_frames": [190, 202],
+    "conductor_hp": [634088, 630504, 626920],
+    "conductor_hit_states": [37, 37],
+    "fresh_y_node_and_frame": [5, 216],
+    "conductor_fixture_limits": "Real room with one central placement and seeded native node 6. Disposable support keeps the boss vertically above the recorded floor reference. Native input, HP, X motion and reactions determine the outcome. Source and copied battery stayed unchanged.",
+    "focused_checks": {"runtime_arm": 21, "candidate_scope": 4},
+    "outcome": "The front fixture advances, lands all four contacts and stops after crossing. The supported real-room Conductor fixture lands two staggers and returns to the ordinary Y string. Final presentation, clean composition, broad controls and local installation are pending."
   },
   "limits": [
     "Each run staged a training opponent using a copied battery and disposable RAM.",
     "The receiver observer used a separate instrumented ROM.",
-    "The heavy motion remains an unbound draft. Rear presentation still needs a native-rate recording.",
+    "The Conductor test used disposable vertical support. The final presentation and composition checks are still open.",
     "No player feel, campaign difficulty, or sound quality verdict."
   ]
 }
