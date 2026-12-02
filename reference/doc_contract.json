@@ -19,6 +19,30 @@
       "edit_policy": "Change only when the user changes direction or policy; keep the ownership table in step with this contract."
     },
     {
+      "path": "CLAUDE.md",
+      "owns": "Claude Code's import of the shared agent instructions",
+      "audience": "agent",
+      "max_words": 1,
+      "required_patterns": ["^@AGENTS\\.md$"],
+      "edit_policy": "Keep this as an import. Put project rules in AGENTS.md."
+    },
+    {
+      "path": "GEMINI.md",
+      "owns": "Gemini CLI's import of the shared agent instructions",
+      "audience": "agent",
+      "max_words": 1,
+      "required_patterns": ["^@\\./AGENTS\\.md$"],
+      "edit_policy": "Keep this as an import. Put project rules in AGENTS.md."
+    },
+    {
+      "path": ".github/copilot-instructions.md",
+      "owns": "Copilot's pointer to the shared instructions and live handoff",
+      "audience": "agent",
+      "max_words": 28,
+      "required_patterns": ["\\(\\.\\./AGENTS\\.md\\)", "\\(\\.\\./docs/TASKS\\.md\\)"],
+      "edit_policy": "Keep this as a pointer. Put project rules in AGENTS.md."
+    },
+    {
       "path": "README.md",
       "owns": "Short entry point, play instructions, current release and document map",
       "audience": "player and agent",

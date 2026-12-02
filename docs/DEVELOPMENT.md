@@ -28,6 +28,13 @@ workflow section. Other queries search module names and purposes. Check links an
 
 ## Lead and worker agents
 
+Use [AGENTS.md](../AGENTS.md) as the shared rulebook for every runner.
+Codex reads it directly. Claude Code and Gemini CLI import it from their
+root instruction files. Copilot's repository instructions point to it and
+to [TASKS](TASKS.md). Keep all workflow rules in the shared docs. For any
+other runner or worker without automatic context, include the project root
+and ask it to read AGENTS and the relevant TASKS section before working.
+
 The user asked (2026-11-16) for this split on every task to stretch the plan's
 5-hour limit. Give workers bounded context. Fresh input, cached input and output
 have different costs. The account-wide usage meter is a separate measurement.
@@ -50,6 +57,11 @@ below the lead, and never a lighter tier than Sonnet/Terra for code.
 
 If the list no longer offers the recorded model, choose by the same rule and
 update this table.
+
+Match the role and reasoning effort to the available tools. When the runner
+has no worker tool, use the same bounded release batch in one context. When
+the live usage meter is unavailable, use the best available checkpoint and
+avoid estimating a percentage from elapsed time or message count.
 
 **Brief.** Write it self-contained: the goal; the files and the TASKS or
 TECHNICAL sections to read; the constraints that apply; done-when, meaning the

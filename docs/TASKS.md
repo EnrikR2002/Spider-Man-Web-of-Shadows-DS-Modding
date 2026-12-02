@@ -1,7 +1,8 @@
 # Current work and handoff
 
-Updated 2026-12-02 (America/Edmonton). Read AGENTS first. DEVELOPMENT owns
-workflow, TECHNICAL engine contracts, CHANGES releases and ROADMAP design.
+Updated 2026-12-02 (America/Edmonton). Start with [AGENTS](../AGENTS.md) on
+every runner. DEVELOPMENT owns workflow, TECHNICAL engine contracts,
+CHANGES releases and ROADMAP design.
 
 ## Current objective
 
