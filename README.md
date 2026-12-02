@@ -4,10 +4,9 @@ Private USA CS5E research. ROMs/extracted assets/builds/saves stay private.
 
 **Play:** `Play Spider-Man.cmd` -> Continue -> play -> save in-game -> close.
 The agent handles the stable ROM, releases and progress backups.
-Current release: **v0.44.0**. **Rundown** uses the Black suit's existing Webbed
-Fury purchase. Land a ground Power Dash, then tap A after each hit for up to
-two follow-ups. The last knocks down a light enemy. A Conductor shoulder check
-stops the chain on impact.
+Current release: **v0.45.0**. **Talon Line** uses the Black suit's Black
+Widowmaker purchase slot. Tap Y three times, pause, then tap Y for three
+advancing slashes. Tap Y again for the front hook or Back+Y for the rear hook.
 Details: [Changes](docs/CHANGES.md). What comes next: [Roadmap](docs/ROADMAP.md#now).
 
 ## Find what you need

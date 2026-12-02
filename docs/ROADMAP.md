@@ -17,7 +17,7 @@ says go; record every verdict in the [feedback log](#player-feedback-log).
 
 | # | Item | Status | Next step |
 |---|---|---|---|
-| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Rundown shipped in v0.44.0. [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) also awaits the player's verdict. Talon Line work started | Try Rundown against a mob and the Conductor, and trace Talon Line's native input branch in a private lab |
+| 1 | [Spider-Man 2099 Black kit](#spider-man-2099-black-kit-the-hunter) | Talon Line shipped in v0.45.0. Rundown and [Relentless Pursuit](#relentless-pursuit-ground-evade-follow-up) also await the player's verdict | Try Talon Line's front and rear hooks, then the close Conductor follow-up |
 | 2 | Taller 2099, scarlet webs, Hunter's Return and Talon Lift; retained Vortex/Conductor/Vitality | Shipped, agent-tested | Player plays and gives a verdict |
 | 3 | [Midnight Line](#midnight-line) full-route verdict | Shipped, agent-tested | Player replays the full route |
 | 4 | [Crane Row](#crane-row) full vertical route | Shipped, agent-tested | Player replays the full route |
@@ -217,7 +217,7 @@ Light foes rebound and can be juggled. Supported bosses stagger when open,
 and floor breaking keeps its story gate. R releases. Luna rated look 8.5/10
 and in-engine feel 8.2/10. The player verdict remains open.
 
-**4. Talon Line (Black Widowmaker).** The native late-pause branch
+**4. Talon Line (Black Widowmaker, shipped v0.45.0).** The native late-pause branch
 (Y,Y,Y, pause, Y,Y) plays three advancing slashes (stagger kind 0x04), then a
 hook that drags the target across Miguel's body (floor drag kind 0x26 aimed
 behind him) and leaves him facing the next enemy. Back on the last press hooks

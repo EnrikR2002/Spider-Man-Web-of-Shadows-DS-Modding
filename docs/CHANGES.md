@@ -4,7 +4,7 @@ Current stable release status is in [TASKS](TASKS.md). Proposed mechanics are
 in the [roadmap](ROADMAP.md) (formerly TASM_ROADMAP); a proposal is not shipped
 behavior. Historical exact evidence is preserved in the archive.
 
-The latest numbered release below is v0.44.0. Each section records behavior,
+The latest numbered release below is v0.45.0. Each section records behavior,
 tests and limits at that publication; later fixes and player feedback supersede
 earlier pending work. Historical battery hashes are observations, never restore
 instructions. The current design queue and verdicts are in ROADMAP/TASKS.
@@ -18,6 +18,25 @@ During development we start at 0.1.0. Each published number identifies one exact
 ROM; the publisher rejects a reused version with a different hash. Build logs,
 `reference/releases.json` and per-ROM release metadata record what shipped when.
 This file is the only human-readable release/change log. No per-release Markdown.
+
+## v0.45.0 - 2026-12-02 - Spider-Man 2099 Talon Line
+
+Talon Line replaces Black Widowmaker in its existing 150 XP Black purchase
+slot. After three ground Y attacks and a pause, tap Y for three advancing
+slashes. A further Y hooks an eligible light target in front, and Back+Y
+hooks behind. The target crosses Miguel and stops nearby. A recent accepted
+hit on the Conductor can open two close staggers, then Y returns to the
+ordinary string. Early Poison Pummel repeat and native R cancel still work.
+
+The clean recomposition and installed ROM both match SHA256
+`c4a54ae738438c9f60601199636cada0e1eb31b639b0c114e25621ff38bc74db`.
+Boot and Options identify v0.45.0. The scoped strict suite passed 131 tests
+across 11 modules with zero skips. Front and rear crossing, input timing,
+unowned fallback, Pursuit, R cancel and copied-save Continue passed on that
+identity. The Conductor control used a seeded string and vertical support in
+disposable RAM. Installation retained v0.44.0 and preserved the actual
+battery byte for byte. Player feel remains open.
+See [the qualification receipt](../reference/talon_line_trial.json).
 
 ## v0.44.0 - 2026-11-18 - Spider-Man 2099 Rundown
 

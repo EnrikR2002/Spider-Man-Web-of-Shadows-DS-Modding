@@ -1,5 +1,5 @@
 {
-  "status": "Private Talon Line research. The installed release is v0.44.0.",
+  "status": "Talon Line research and local v0.45.0 qualification. Player approval remains open.",
   "parent_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
   "ownership": {"black_widowmaker_bit": 23, "event": 332, "poison_pummel_bit": 24},
   "baseline": {
@@ -159,10 +159,40 @@
     "focused_checks": {"runtime_arm": 21, "candidate_scope": 4},
     "outcome": "The front fixture advances, lands all four contacts and stops after crossing. The supported real-room Conductor fixture lands two staggers and returns to the ordinary Y string. Final presentation, clean composition, broad controls and local installation are pending."
   },
+  "release_qualification": {
+    "version": "0.45.0",
+    "rom_sha256": "c4a54ae738438c9f60601199636cada0e1eb31b639b0c114e25621ff38bc74db",
+    "recipe_sha256": "b498b0642f6f68d820295239778cdadbf79f016cf381545e392d6ab78c1b45bc",
+    "canonical_rom": "build/version-0.45.0-final/Versioned.nds",
+    "cases": {
+      "front": "work/talon-final/front-capture/result.json",
+      "rear": "work/talon-final/rear/result.json",
+      "conductor_supported": "work/talon-final/heavy-capture-retry/result.json",
+      "both_owned_early": "work/talon-final/early/result.json",
+      "both_owned_late": "work/talon-final/late/result.json",
+      "fifth_after_lease": "work/talon-final/no-fifth/result.json",
+      "r_cancel": "work/talon-final/cancel/result.json",
+      "unowned": "work/talon-final/unowned/result.json",
+      "pursuit": "work/talon-final/pursuit/result.json",
+      "continue": "work/talon-final/continue/owned-player-profile.json"
+    },
+    "captures": {
+      "front": "work/talon-final/front-capture/native-rate.mp4",
+      "rear": "work/talon-final/rear/native-rate.mp4",
+      "conductor_supported": "work/talon-final/heavy-capture-retry/native-rate.mp4"
+    },
+    "presentation": "Native-size frame review shows the correct side hit and crossing. The captures retain 59.9 fps video and stereo 32 kHz audio. Decoded audio peaks were -11.8 dBFS for front/rear and -14.0 dBFS for Heavy. Player response to motion and sound remains open.",
+    "scoped_suite": {"tests": 131, "modules": 11, "skips": 0, "receipt": "work/talon-final/strict-scoped.json"},
+    "historical_suite_partial": {"passing_modules": 19, "log": "work/talon-final/strict-full-partial.log", "limit": "Stopped during a slow historical Crane replay after scope-equivalent release checks were identified."},
+    "source_battery_sha256": "33a0c78d3a1c115f2d3a8679f8d46bacbd612d2aba33c560c442da424044c891",
+    "source_battery_unchanged": true,
+    "previous_rom_sha256": "ef2e0a0d74b1e4a32c8388ca9de0cfa852b68c6cf25efd23034aeab10e5dc458",
+    "outcome": "The canonical and installed ROMs match the tested digest. The installer retained the prior ROM and checkpointed the actual save. The Conductor result uses the documented supported fixture."
+  },
   "limits": [
     "Each run staged a training opponent using a copied battery and disposable RAM.",
     "The receiver observer used a separate instrumented ROM.",
-    "The Conductor test used disposable vertical support. The final presentation and composition checks are still open.",
+    "The Conductor test used disposable vertical support in the original encounter room. An ordinary fight and player presentation verdict remain open.",
     "No player feel, campaign difficulty, or sound quality verdict."
   ]
 }

@@ -207,6 +207,7 @@
     "event_offset": 309
   },
   "frozen_changes_sections": {
+    "0.45.0": "23f1e140b8dbd3c073e90243ebf608714bb01b25271067e27c774aebe5aac0ac",
     "0.44.0": "36807239e5c4fc2b3b1e09714e9a06d884ba30cd830766a9bcedc8795f8fd750",
     "0.43.0": "8b25418fbdf91456dbbfecdf7c9a0dd8081dfafe87378814e3395e9c2f381eee",
     "0.42.0": "8f40878d4630b6ea8cd2c2cb50a8b722b4fa74de63e2f7742a72dae4090cc838",
